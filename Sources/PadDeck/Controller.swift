@@ -103,6 +103,7 @@ final class Controller: ObservableObject {
         hideWork?.cancel()
         Cursor.freeze(true)
         hud.content = .none; hud.zone = nil; hud.finger = nil; hud.stroke = []; hud.highlight = nil
+        readLevels()
         panel.place()
         panel.orderFrontRegardless()
         hud.mapVisible = true
@@ -139,6 +140,7 @@ final class Controller: ObservableObject {
             hud.zone = z; hud.stroke = []; hud.highlight = nil; hud.content = .none
             if z == .volume || z == .brightness {
                 writer.flush()
+                if z == .volume { Volume.remember() }
                 let v = z == .volume ? (Volume.muted == true ? 0 : Volume.get()) : Brightness.get()
                 levelOK = v != nil && (z == .brightness || Volume.get() != nil)
                 level = v ?? 0
@@ -164,12 +166,20 @@ final class Controller: ObservableObject {
         }
     }
 
+    /// Slayderlardagi suv sathi har ochilganda tizimdan olinadi.
+    private func readLevels() {
+        Volume.remember()
+        hud.levels[.volume] = Volume.get().map { Volume.muted == true ? 0 : $0 }
+        hud.levels[.brightness] = Brightness.get()
+    }
+
     private func setLevel(_ z: Zone, _ v: Double) {
         guard levelOK else { return }
         let new = min(1, max(z == .brightness ? 0.01 : 0, v))
         guard new != level else { return }
         level = new
         writer.write(z, new)
+        hud.levels[z] = new
         hud.content = .level(z, new)
     }
 
@@ -177,8 +187,9 @@ final class Controller: ObservableObject {
         let error: String?
         if let dryRun { dryRun(a); error = nil } else { error = Actions.run(a) }
         if let error { hud.content = .message(symbol: "exclamationmark.triangle.fill", text: (prefix.map { $0.title + ": " } ?? "") + error, ok: false); return }
+        if a.kind == .mute { readLevels() }
         var text = a.title, symbol = a.kind.symbol
-        if a.kind == .mute, let m = Volume.muted { text = m ? T("Ovoz o‘chdi", "Звук выключен", "Muted") : T("Ovoz yondi", "Звук включён", "Unmuted"); symbol = m ? "speaker.slash.fill" : "speaker.wave.2.fill" }
+        if a.kind == .mute, let m = Volume.silent { text = m ? T("Ovoz o‘chdi", "Звук выключен", "Muted") : T("Ovoz yondi", "Звук включён", "Unmuted"); symbol = m ? "speaker.slash.fill" : "speaker.wave.2.fill" }
         if let prefix { text = "\(prefix.title) → \(text)"; symbol = prefix.symbol }
         hud.content = .message(symbol: symbol, text: text, ok: true)
     }

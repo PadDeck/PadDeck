@@ -4,12 +4,12 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum Page: String, CaseIterable, Identifiable {
-    case general, zones, buttons, shapes, support
+    case general, design, zones, buttons, shapes, support
     /// Donat manzili berilmagan bo'lsa bo'lim ko'rinmaydi.
     static var visible: [Page] { allCases.filter { $0 != .support || Donate.url != nil } }
     var id: String { rawValue }
-    var title: String { switch self { case .general: T("Umumiy", "Основные", "General"); case .zones: T("Zonalar", "Зоны", "Zones"); case .buttons: T("Tugmalar", "Кнопки", "Buttons"); case .shapes: T("Shakllar", "Фигуры", "Shapes"); case .support: T("Qo‘llab-quvvatlash", "Поддержать", "Support") } }
-    var symbol: String { switch self { case .general: "gearshape"; case .zones: "rectangle.inset.filled"; case .buttons: "square.grid.2x2"; case .shapes: "scribble.variable"; case .support: "heart" } }
+    var title: String { switch self { case .general: T("Umumiy", "Основные", "General"); case .design: T("Dizayn", "Дизайн", "Design"); case .zones: T("Zonalar", "Зоны", "Zones"); case .buttons: T("Tugmalar", "Кнопки", "Buttons"); case .shapes: T("Shakllar", "Фигуры", "Shapes"); case .support: T("Qo‘llab-quvvatlash", "Поддержать", "Support") } }
+    var symbol: String { switch self { case .general: "gearshape"; case .design: "paintpalette"; case .zones: "rectangle.inset.filled"; case .buttons: "square.grid.2x2"; case .shapes: "scribble.variable"; case .support: "heart" } }
 }
 
 final class Navigation: ObservableObject {
@@ -32,6 +32,7 @@ struct SettingsView: View {
             Form {
                 switch page {
                 case .general: general
+                case .design: design
                 case .zones: zones
                 case .buttons: buttons
                 case .shapes: shapes
@@ -42,6 +43,7 @@ struct SettingsView: View {
             .navigationTitle(page.title)
         }
         .id(c.settings.lang) // til almashsa, hamma yozuv qayta chiziladi
+        .environment(\.layoutDirection, c.settings.lang.rightToLeft ? .rightToLeft : .leftToRight)
         .frame(minWidth: 780, minHeight: 620)
     }
 
@@ -50,7 +52,8 @@ struct SettingsView: View {
             PadMapView(settings: c.settings, zone: nil) { z in
                 switch z { case .buttons: page = .buttons; case .shape: page = .shapes; default: page = .zones }
             }
-            .frame(maxWidth: 400).padding(22).frame(maxWidth: .infinity)
+            .environment(\.layoutDirection, .leftToRight) // trackpadning o'ngi va chapi tilga bog'liq emas
+            .frame(maxWidth: 470).padding(20).frame(maxWidth: .infinity)
             .background(Wallpaper().clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)))
             .padding(.vertical, 4)
         }
@@ -58,15 +61,15 @@ struct SettingsView: View {
 
     private var leftWarning: String {
         let k = c.settings.trigger.title, g = c.settings.trigger.glyph
-        return T("\(k) bosib turilganda \(g) + bosish ishlamaydi, chunki trackpad panelga aylanadi. Bu sizga kerak bo‘lsa, o‘ng tomondagi tugmani tanlang.",
-                 "Пока удерживается \(k), \(g) + клик не работает: трекпад становится панелью. Если он вам нужен, выберите правую клавишу.",
-                 "While \(k) is held, \(g)-click won’t work because the trackpad becomes a panel. If you need it, choose a key on the right.")
+        return T("{0} bosib turilganda {1} + bosish ishlamaydi, chunki trackpad panelga aylanadi. Bu sizga kerak bo‘lsa, o‘ng tomondagi tugmani tanlang.",
+                 "Пока удерживается {0}, {1} + клик не работает: трекпад становится панелью. Если он вам нужен, выберите правую клавишу.",
+                 "While {0} is held, {1}-click won’t work because the trackpad becomes a panel. If you need it, choose a key on the right.", k, g)
     }
     private var holdHint: String {
         let k = c.settings.trigger.title
-        return T("\(k) tugmasini bosib turing — trackpad boshqaruv paneliga aylanadi. Qo‘yib yuborsangiz, yana oddiy trackpad.",
-                 "Удерживайте \(k) — трекпад станет панелью управления. Отпустите — снова обычный трекпад.",
-                 "Hold \(k) and the trackpad becomes a control panel. Let go and it’s a normal trackpad again.")
+        return T("{0} tugmasini bosib turing — trackpad boshqaruv paneliga aylanadi. Qo‘yib yuborsangiz, yana oddiy trackpad.",
+                 "Удерживайте {0} — трекпад станет панелью управления. Отпустите — снова обычный трекпад.",
+                 "Hold {0} and the trackpad becomes a control panel. Let go and it’s a normal trackpad again.", k)
     }
 
     @ViewBuilder private var support: some View {
@@ -127,13 +130,55 @@ struct SettingsView: View {
         LabeledContent(t) { Label(v, systemImage: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill").foregroundStyle(ok ? .green : .orange) }
     }
 
+    @ViewBuilder private var design: some View {
+        preview
+        Section {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
+                ForEach(PadStyle.allCases) { s in
+                    choice(s.title, c.settings.style == s, { c.settings.style = s }) {
+                        PadMapView(settings: { var x = c.settings; x.style = s; return x }(), zone: nil).environment(\.layoutDirection, .leftToRight).allowsHitTesting(false)
+                            .padding(7).background(Wallpaper().clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous)))
+                    }
+                }
+            }.padding(.vertical, 4)
+        } header: { Text(T("Ko‘rinish", "Вид", "Style")) } footer: {
+            Text(T("Dizayn bilan birga trackpaddagi joylar ham ko‘chadi: qayerda chizilgan bo‘lsa, barmoq o‘sha yerda ishlaydi.", "Вместе с дизайном меняются и места на трекпаде: палец работает там, где нарисован элемент.", "The touch areas move with the design: your finger works exactly where each control is drawn."))
+        }
+        Section(T("Ranglar", "Цвета", "Colours")) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
+                ForEach(PadColor.allCases) { p in
+                    let q = Palette.of(p, c.settings.style)
+                    choice(p.title, c.settings.color == p, { c.settings.color = p }) {
+                        HStack(spacing: 5) { ForEach([Zone.brightness, .seek, .volume], id: \.self) { Capsule().fill(q.fill($0)) } }
+                            .frame(height: 34).padding(8).frame(maxWidth: .infinity).background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(white: 0.13)))
+                    }
+                }
+            }.padding(.vertical, 4)
+        }
+    }
+
+    private func choice(_ title: String, _ on: Bool, _ pick: @escaping () -> Void, @ViewBuilder _ art: () -> some View) -> some View {
+        Button(action: pick) {
+            VStack(spacing: 6) {
+                art().overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(on ? Color.accentColor : .primary.opacity(0.12), lineWidth: on ? 3 : 1))
+                Text(title).font(.callout).fontWeight(on ? .semibold : .regular).lineLimit(1).minimumScaleFactor(0.8)
+            }.contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+    }
+
     @ViewBuilder private var zones: some View {
         preview
         Section(T("Faol zonalar", "Активные зоны", "Active zones")) {
             zoneToggle(.volume, T("O‘ng chet: tepaga-pastga suring", "Правый край: ведите вверх-вниз", "Right edge: slide up or down"))
-            zoneToggle(.brightness, T("Chap chet: tepaga-pastga suring", "Левый край: ведите вверх-вниз", "Left edge: slide up or down"))
-            zoneToggle(.seek, T("Past chet: suring yoki uchiga bir marta teging", "Нижний край: ведите или коснитесь конца", "Bottom edge: slide, or tap an end"))
-            zoneToggle(.buttons, T("Tepa chiziq: suring va barmoqni ko‘taring", "Верхняя полоса: ведите и поднимите палец", "Top strip: slide, then lift your finger"))
+            zoneToggle(.brightness, c.settings.layout.slidersRight
+                ? T("O‘ngda, ovozning yonida: tepaga-pastga suring", "Справа, рядом с громкостью: ведите вверх-вниз", "Right side, next to volume: slide up or down")
+                : T("Chap chet: tepaga-pastga suring", "Левый край: ведите вверх-вниз", "Left edge: slide up or down"))
+            zoneToggle(.seek, c.settings.layout.flipped
+                ? T("Tepa chiziq: suring yoki uchiga bir marta teging", "Верхняя полоса: ведите или коснитесь конца", "Top strip: slide, or tap an end")
+                : T("Past chet: suring yoki uchiga bir marta teging", "Нижний край: ведите или коснитесь конца", "Bottom edge: slide, or tap an end"))
+            zoneToggle(.buttons, c.settings.layout.flipped
+                ? T("Past chet: suring va barmoqni ko‘taring", "Нижний край: ведите и поднимите палец", "Bottom edge: slide, then lift your finger")
+                : T("Tepa chiziq: suring va barmoqni ko‘taring", "Верхняя полоса: ведите и поднимите палец", "Top strip: slide, then lift your finger"))
             zoneToggle(.shape, T("O‘rta qism: shakl chizing", "Середина: нарисуйте фигуру", "Middle: draw a shape"))
         }
         Section(T("Ovoz va yorqinlik", "Громкость и яркость", "Volume and brightness")) {
@@ -145,7 +190,7 @@ struct SettingsView: View {
                 Slider(value: $c.settings.sensitivity, in: 0.5...2, step: 0.25) { EmptyView() } minimumValueLabel: { Text(T("Past", "Низкая", "Low")) } maximumValueLabel: { Text(T("Yuqori", "Высокая", "High")) }.frame(width: 260)
             }.disabled(c.settings.absoluteLevels)
         }
-        Section { Picker(T("Past chet nimani o‘tkazadi", "Что листает нижний край", "Bottom edge skips"), selection: $c.settings.seekMode) { ForEach(SeekMode.allCases) { Text($0.title).tag($0) } } }
+        Section { Picker(T("Video chizig‘i nimani o‘tkazadi", "Что листает полоса видео", "Video strip skips"), selection: $c.settings.seekMode) { ForEach(SeekMode.allCases) { Text($0.title).tag($0) } } }
         footer: { Text(T("Video ichida: faol oynaga ← → tugmalari yuboriladi. YouTube va ko‘pchilik pleyerlar shu bilan bir necha soniyaga siljiydi.", "Внутри видео: активному окну отправляются клавиши ← →. YouTube и большинство плееров перематывают по ним на несколько секунд.", "Within a video: the ← → keys are sent to the active window. YouTube and most players skip a few seconds with them.")) }
     }
 
@@ -161,8 +206,8 @@ struct SettingsView: View {
 
     @ViewBuilder private var buttons: some View {
         preview
-        Section { ForEach(0..<5, id: \.self) { i in ActionRow(title: T("\(i + 1)-tugma", "Кнопка \(i + 1)", "Button \(i + 1)"), symbol: nil, action: $c.settings.buttons[i]) } }
-        footer: { Text(T("Barmoqni tepa chiziq bo‘ylab suring, kerakli tugmada ko‘taring. Bekor qilish uchun pastga suring.", "Ведите пальцем по верхней полосе и поднимите на нужной кнопке. Для отмены уведите палец вниз.", "Slide along the top strip and lift on the button you want. Slide down to cancel.")) }
+        Section { ForEach(0..<5, id: \.self) { i in ActionRow(title: T("{0}-tugma", "Кнопка {0}", "Button {0}", "\(i + 1)"), symbol: nil, action: $c.settings.buttons[i]) } }
+        footer: { Text(T("Barmoqni tugmalar bo‘ylab suring, keraklisida ko‘taring. Bekor qilish uchun trackpad o‘rtasiga suring.", "Ведите пальцем по кнопкам и поднимите на нужной. Для отмены уведите палец к середине.", "Slide along the buttons and lift on the one you want. To cancel, move your finger to the middle.")) }
         Section { Button(T("Boshlang‘ich holatga qaytarish", "Вернуть исходные", "Restore defaults")) { c.settings.buttons = Settings().buttons }.buttonStyle(.glass) }
     }
 

@@ -43,7 +43,7 @@ struct DonatePicker: View {
                 }
             }
             Button(action: pay) {
-                Label(choice.amount.map { T("\(DonateChoice.format($0)) so‘m donat qilish", "Поддержать на \(DonateChoice.format($0)) сум", "Donate \(DonateChoice.format($0)) UZS") }
+                Label(choice.amount.map { T("{0} so‘m donat qilish", "Поддержать на {0} сум", "Donate {0} UZS", DonateChoice.format($0)) }
                       ?? T("Summani yozing", "Введите сумму", "Enter an amount"), systemImage: "heart.fill")
                     .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
                     .frame(maxWidth: .infinity).frame(height: 44)
@@ -92,6 +92,7 @@ struct DonatePrompt: View {
             Button(T("Keyinroq", "Позже", "Not now"), action: close).buttonStyle(.plain).foregroundStyle(.secondary).keyboardShortcut(.cancelAction)
         }
         .padding(26).padding(.top, 6).frame(width: 380)
+        .environment(\.layoutDirection, Lang.current.rightToLeft ? .rightToLeft : .leftToRight)
     }
 }
 

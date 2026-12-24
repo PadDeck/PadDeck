@@ -26,6 +26,7 @@ if only == nil || only == "EngineTests" {
     run("absolute") { s.absolute() }
     run("seekSwipeAndTap") { s.seekSwipeAndTap() }
     run("buttons") { s.buttons() }
+    run("otherLayouts") { s.otherLayouts() }
     run("releaseCancels") { s.releaseCancels() }
     run("inactiveIsSilent") { s.inactiveIsSilent() }
     run("restingFingerIgnored") { s.restingFingerIgnored() }

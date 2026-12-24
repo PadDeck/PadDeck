@@ -28,11 +28,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         DonateReminder.shared.start()
         Updater.shared.start()
         let d = UserDefaults.standard
-        if !Controller.shared.trusted || !d.bool(forKey: "launched") { showSettings() }
+        let first = !Controller.shared.trusted || !d.bool(forKey: "launched")
+        if Welcome.needed { Welcome.shared.show { [weak self] in if first { self?.showSettings() } } } else if first { showSettings() }
         d.set(true, forKey: "launched")
     }
 
-    func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows: Bool) -> Bool { showSettings(); return false }
+    func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows: Bool) -> Bool { if !Welcome.shared.front() { showSettings() }; return false }
     func applicationWillTerminate(_ n: Notification) { Controller.shared.shutdown() }
 
     func menuNeedsUpdate(_ m: NSMenu) {
@@ -44,7 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         let t = m.addItem(withTitle: T("Yoqilgan", "Включено", "Enabled"), action: #selector(toggle), keyEquivalent: ""); t.target = self; t.state = c.settings.enabled ? .on : .off
         m.addItem(withTitle: T("Sozlamalar…", "Настройки…", "Settings…"), action: #selector(showSettings), keyEquivalent: ",").target = self
         if let r = Updater.shared.available {
-            m.addItem(withTitle: T("Yangilash: \(r.version)", "Обновить до \(r.version)", "Update to \(r.version)"), action: #selector(update), keyEquivalent: "").target = self
+            m.addItem(withTitle: T("Yangilash: {0}", "Обновить до {0}", "Update to {0}", r.version), action: #selector(update), keyEquivalent: "").target = self
         }
         if Donate.url != nil { m.addItem(withTitle: T("PadDeck’ni qo‘llab-quvvatlash…", "Поддержать PadDeck…", "Support PadDeck…"), action: #selector(donate), keyEquivalent: "").target = self }
         m.addItem(.separator())

@@ -40,6 +40,8 @@ enum SelfTest {
         tp.onEvents = { $0.forEach(c.handle) }
         tp.start(); tp.configure(c.settings)
         check(tp.deviceCount > 0, "trackpad ochildi (\(tp.deviceCount))")
+        var real = 0
+        tp.onRealFrame = { real += 1 } // haqiqiy barmoq natijaga aralashmasin
 
         func drag(_ pts: [Pt], shot: String? = nil) {
             for (i, p) in pts.enumerated() { tp.feed(device: 1, touches: [Touch(id: 1, pos: p, isNew: i == 0)]); spin(0.008) }
@@ -51,11 +53,17 @@ enum SelfTest {
         let v0 = Volume.get(), m0 = Volume.muted, b0 = Brightness.get()
         c.open(); spin(0.4)
         capture(c.panel, dir, "hud-map")
+        check(c.hud.levels[.brightness] == b0 && c.hud.levels[.volume] == (m0 == true ? 0 : v0), "slayderlar haqiqiy ovoz va yorqinlikni ko'rsatadi")
         if let v0 {
             Volume.set(0.2)
             drag(line(Pt(0.95, 0.2), Pt(0.95, 0.4)), shot: "hud-volume")
             spin(0.1); let v = Volume.get() ?? -1
             check(v > 0.36 && v < 0.52, "ovoz surish bilan oshdi: 0.20 → \(v)")
+            // Ovozsiz tugmasi: o'chirish, yoqish, 0 da qolib ketmaslik.
+            Volume.set(0.2); check(Volume.toggleMute() && Volume.silent == true, "ovozsiz tugmasi o'chiradi")
+            check(Volume.toggleMute() && Volume.silent == false && abs((Volume.get() ?? 0) - 0.2) < 0.03, "yana bosilsa yoqadi: \(Volume.get() ?? -1)")
+            Volume.set(0); check(Volume.toggleMute() && abs((Volume.get() ?? 0) - 0.2) < 0.03, "ovoz 0 bo'lsa, avvalgisi tiklanadi: \(Volume.get() ?? -1)")
+            Volume.set(0); Volume.setMuted(true); check(Volume.toggleMute() && Volume.silent == false, "0 va ovozsiz birga bo'lsa ham yoqadi")
             Volume.set(v0); if let m0 { Volume.setMuted(m0); check(Volume.muted == m0, "ovozsiz holati qaytdi") }
             check(abs((Volume.get() ?? -1) - v0) < 0.02, "ovoz joyiga qaytdi")
         } else { print("  o'tkazildi: chiqish qurilmasi ovozni boshqartirmaydi") }
@@ -67,7 +75,7 @@ enum SelfTest {
             Brightness.set(b0); spin(0.2)
             check(abs((Brightness.get() ?? -1) - b0) < 0.03, "yorqinlik joyiga qaytdi")
         } else { print("  o'tkazildi: ichki ekran yo'q") }
-        drag(line(Pt(0.1, 0.9), Pt(0.7, 0.9)), shot: "hud-buttons")
+        drag(line(Pt(0.2, 0.9), Pt(0.7, 0.9)), shot: "hud-buttons")
         check(actions == [PadAction(.playPause)], "4-tugma ishga tushdi")
         capture(c.panel, dir, "hud-message")
         drag(line(Pt(0.3, 0.1), Pt(0.6, 0.1)), shot: "hud-seek")
@@ -78,11 +86,12 @@ enum SelfTest {
         spin(0.2); capture(c.panel, dir, "hud-shape-result")
         // Tugma qo'yib yuborilganda tugallanmagan harakat bekor bo'ladi.
         actions = []
-        tp.feed(device: 1, touches: [Touch(id: 5, pos: Pt(0.1, 0.9), isNew: true)]); spin(0.05)
+        tp.feed(device: 1, touches: [Touch(id: 5, pos: Pt(0.5, 0.9), isNew: true)]); spin(0.05)
         c.close(); tp.feed(device: 1, touches: []); spin(0.2)
         check(actions.isEmpty, "qo'yib yuborish bekor qiladi")
         spin(1); check(!c.panel.isVisible, "panel yopildi")
 
+        print("  aralashuv: trackpad kadrlari \(real)"); tp.onRealFrame = nil
         rawFrames(c)
         tapLogic()
         triggerKeys()
@@ -90,10 +99,24 @@ enum SelfTest {
 
     }
 
-    /// `--selftest <papka> --shots`: faqat rasmlar.
+    /// `--selftest <papka> --shots [panel|sozlama]`: faqat rasmlar; ikki qismi bir vaqtda yurishi mumkin.
     private static func shots(_ dir: String?) {
         Controller.shared.persists = false; Controller.shared.settings = Settings()
-        glassShots(dir)
+        let part = CommandLine.arguments.last
+        let langs = ProcessInfo.processInfo.environment["SHOT_LANGS"].map { $0.split(separator: ",").compactMap { Lang(rawValue: String($0)) } } ?? Lang.allCases
+        if part == "til" {
+            for l in langs {
+                Controller.shared.settings.lang = l; Lang.current = l
+                let w = Welcome.makeWindow {}; w.orderFrontRegardless(); spin(0.4); capture(w, dir, "til-oyna-\(l.rawValue)"); w.orderOut(nil)
+                let m = HUDModel(); m.mapVisible = true; m.levels = [.volume: 0.62, .brightness: 0.45]; m.settings.lang = l
+                let h = NSWindow(contentRect: CGRect(origin: .zero, size: HUDPanel.size), styleMask: .borderless, backing: .buffered, defer: false)
+                h.isReleasedWhenClosed = false; h.contentView = NSHostingView(rootView: HUDView(model: m).background { Wallpaper() })
+                h.orderFrontRegardless(); spin(0.35); capture(h, dir, "til-panel-\(l.rawValue)"); h.orderOut(nil)
+            }
+            return
+        }
+        if part != "sozlama" { glassShots(dir) }
+        if part == "panel" { return }
         Donate.url = Donate.url ?? URL(string: "https://example.com/donate")
         for (n, l, custom) in [("preset", Lang.uz, nil), ("boshqa", .ru, "75 000")] as [(String, Lang, String?)] {
             Lang.current = l; let ch = DonateChoice(); if let custom { ch.preset = nil; ch.custom = custom }
@@ -106,7 +129,7 @@ enum SelfTest {
             w.isReleasedWhenClosed = false; w.contentView = NSHostingView(rootView: UpdateBadge(u: UpdateBadge.preview(st)))
             w.orderFrontRegardless(); spin(0.3); capture(w, dir, "yangilash-" + n); w.orderOut(nil)
         }
-        for lang in Lang.allCases { Controller.shared.settings.lang = lang; Lang.current = lang; for p in Page.allCases {
+        for lang in langs { Controller.shared.settings.lang = lang; Lang.current = lang; for p in Page.allCases {
             let w = AppDelegate.makeWindow(page: p)
             w.orderFrontRegardless(); spin(0.6); capture(w, dir, "settings-\(lang.rawValue)-" + p.rawValue); w.orderOut(nil)
         } }
@@ -120,15 +143,23 @@ enum SelfTest {
         let states: [(String, (HUDModel) -> Void)] = [
             ("ovoz", { $0.zone = .volume; $0.finger = Pt(0.95, 0.5); $0.content = .level(.volume, 0.62) }),
             ("tugma", { $0.zone = .buttons; $0.finger = Pt(0.7, 0.9); $0.highlight = 3; $0.content = .buttons(3) }),
-            ("shakl", { $0.zone = .shape; $0.stroke = circle; $0.finger = circle.last; $0.content = .message(symbol: "circle", text: "Aylana → Mission Control", ok: true) }),
+            ("shakl", { $0.zone = .shape; $0.stroke = circle; $0.finger = circle.last }),
         ]
-        for (fon, bg) in fons { for (name, set) in states {
-            let m = HUDModel(); m.mapVisible = true; set(m)
+        func shot(_ name: String, _ bg: AnyView, _ style: PadStyle, _ color: PadColor, _ set: (HUDModel) -> Void) {
+            let m = HUDModel(); m.mapVisible = true; m.levels = [.volume: 0.62, .brightness: 0.45]; m.settings.style = style; m.settings.color = color; m.settings.lang = .uz; set(m)
             let w = NSWindow(contentRect: CGRect(origin: .zero, size: HUDPanel.size), styleMask: .borderless, backing: .buffered, defer: false)
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: HUDView(model: m).background { bg })
-            w.orderFrontRegardless(); spin(0.35); capture(w, dir, "glass-\(fon)-\(name)"); w.orderOut(nil)
-        } }
+            w.orderFrontRegardless(); spin(0.35); capture(w, dir, name); w.orderOut(nil)
+        }
+        for (fon, bg) in fons { for (name, set) in states { shot("glass-\(fon)-\(name)", bg, .tomchiB, .asl, set) } }
+        shot("ovozsiz", fons[0].1, .tomchiB, .asl) { $0.levels[.volume] = 0; $0.zone = .buttons; $0.highlight = 4; $0.finger = Pt(0.78, 0.9); $0.content = .buttons(4) }
+        for s in PadStyle.allCases { for (i, st) in states.enumerated() { shot("dizayn-\(s.rawValue)-\(st.0)", fons[i == 1 ? 1 : 0].1, s, .asl) { m in
+            st.1(m)
+            // Barmoq shu dizayndagi haqiqiy joyda tursin.
+            if let z = m.zone, z != .shape { let r = m.settings.layout.rect(z); m.finger = Pt(r.minX + r.width * (z == .buttons ? 0.7 : 0.5), r.midY) }
+        } } }
+        for p in PadColor.allCases { shot("rang-\(p.rawValue)", fons[0].1, .tomchiB, p, states[1].1) ; shot("rang2-\(p.rawValue)", fons[0].1, .markaz, p, states[0].1) }
     }
 
     /// Trackpad beradigan xom kadrlar (96 bayt, holat kodlari bilan).
@@ -222,7 +253,11 @@ enum SelfTest {
         check(Controller.shouldEnableLogin(applied: false, path: "/Applications/PadDeck.app"), "yangi o'rnatishda avtomatik yuklanish yoqiladi")
         check(!Controller.shouldEnableLogin(applied: true, path: "/Applications/PadDeck.app"), "o'chirilgan bo'lsa qayta yoqilmaydi")
         check(!Controller.shouldEnableLogin(applied: false, path: "/Users/x/PadDeck/dist/PadDeck.app"), "yig'ilgan nusxa ro'yxatga qo'shilmaydi")
-        check(Lang.preferred(["ru-RU", "en"]) == .ru && Lang.preferred(["uz-Cyrl-UZ"]) == .uz && Lang.preferred(["fr-FR", "en-GB"]) == .en && Lang.preferred(["de"]) == .en, "til macOS'ga qarab tanlanadi")
+        check(Lang.preferred(["ru-RU", "en"]) == .ru && Lang.preferred(["uz-Cyrl-UZ"]) == .uz && Lang.preferred(["fr-FR", "en-GB"]) == .fr && Lang.preferred(["zh-Hans-CN"]) == .zh && Lang.preferred(["sv-SE", "de"]) == .de && Lang.preferred(["sv"]) == .en, "til macOS'ga qarab tanlanadi")
+        check(partial?.style == .tomchiB && partial?.color == .asl, "eski foydalanuvchida Tomchi B va asl rang")
+        var themed = Settings(); themed.style = .dok; themed.color = .neon
+        check((try? JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(themed))) == themed && themed.layout.flipped, "tanlangan dizayn va rang saqlanadi")
+        check((try? JSONDecoder().decode(Settings.self, from: Data(#"{"style":"yo'q","color":"yo'q"}"#.utf8)))?.style == .tomchiB, "noma'lum dizayn ilovani buzmaydi")
         check(partial?.lang == .uz, "eski foydalanuvchida o'zbekcha qoladi")
         check(Donate.parse("https://speechlab.uz/x") != nil && Donate.parse("") == nil && Donate.parse("http://x.uz") == nil && Donate.parse(nil) == nil, "donat manzili faqat https")
         check(Updater.isNewer("1.10", than: "1.9.9") && Updater.isNewer("2", than: "1.9") && !Updater.isNewer("1.1.0", than: "1.1") && !Updater.isNewer("1.0", than: "1.1") && !Updater.isNewer("x", than: "1"), "versiyalar to'g'ri solishtiriladi")
@@ -243,9 +278,13 @@ enum SelfTest {
         check(Donate.page(amount: 10_000)?.absoluteString == "https://x.uz/donat?amount=10000&lang=ru", "donat havolasi"); Donate.url = u0; Lang.current = .uz
         let old = Lang.current
         for k in ActionKind.allCases where ![.none, .missionControl, .appExpose, .spotlight].contains(k) {
-            let names = Set(Lang.allCases.map { l -> String in Lang.current = l; return k.title })
+            let names = Set([Lang.uz, .ru, .en].map { l -> String in Lang.current = l; return k.title })
             check(names.count == 3, "\(k.rawValue) uch tilda")
+            Lang.current = .en; let en = k.title
+            check(Translations.table.values.allSatisfy { $0[en]?.isEmpty == false }, "\(k.rawValue) qolgan tillarda")
         }
+        check(Set(Translations.table.keys).union([.uz, .ru, .en]) == Set(Lang.allCases) && Set(Translations.table.values.map { Set($0.keys) }).count == 1, "har tilda bir xil matnlar bor")
+        Lang.current = .de; check(T("a", "b", "Button {0}", "3") == "Taste 3" && T("a", "b", "yo'q matn") == "yo'q matn", "o'rin almashtirish va inglizchaga qaytish")
         Lang.current = old
         check(PadAction(.openURL, "youtube.com").url?.absoluteString == "https://youtube.com", "sayt manzili")
         check(PadAction(.openURL, "file:///etc/passwd").url == nil && PadAction(.openURL, " ").url == nil, "noto'g'ri manzil rad etiladi")
@@ -268,6 +307,11 @@ enum SelfTest {
         }, userInfo: Unmanaged.passUnretained(box).toOpaque())
         guard let sink else { check(false, "nazorat ushlagichi"); return }
         CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, sink, 0), .commonModes)
+        // Haqiqiy barmoq yoki tugma sinovga aralashsa, natija ishonchsiz: alohida sanaladi.
+        var real = 0, keys = 0
+        let watch = NSEvent.addGlobalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { e in if e.cgEvent?.getIntegerValueField(.eventSourceUnixProcessID) != Int64(getpid()) { keys += 1 } }
+        Touchpad.shared.onRealFrame = { real += 1 }
+        defer { if let watch { NSEvent.removeMonitor(watch) }; print("  aralashuv: trackpad kadrlari \(real), tugmalar \(keys)") }
         c.start(); spin(0.3)
         check(c.running, "ushlagich ishga tushdi")
         func cmd(_ down: Bool) {
@@ -304,7 +348,7 @@ enum SelfTest {
             }
             post(true); spin(0.3)
             for _ in 0..<3 {
-                for x in [0.85, 0.851] { Touchpad.shared.feed(device: 1, touches: [Touch(id: 1, pos: Pt(x, 0.1), isNew: x == 0.85)]); spin(0.02) }
+                for x in [0.75, 0.751] { Touchpad.shared.feed(device: 1, touches: [Touch(id: 1, pos: Pt(x, 0.1), isNew: x == 0.75)]); spin(0.02) }
                 Touchpad.shared.feed(device: 1, touches: []); spin(0.6)
             }
             check(c.isOpen && sent == 3, "\(k.title): 3 marta ketma-ket o'tkazish (\(sent)/3)")

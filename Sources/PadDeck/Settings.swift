@@ -42,7 +42,7 @@ enum ActionKind: String, Codable, CaseIterable, Identifiable {
         case .none: T("Hech narsa", "Ничего", "Nothing")
         case .openApp: T("Ilova ochish", "Открыть приложение", "Open app")
         case .openURL: T("Sayt ochish", "Открыть сайт", "Open website")
-        case .screenshot: T("Skrinshot", "Снимок экрана", "Screenshot")
+        case .screenshot: T("Skrinshot", "Скриншот", "Screenshot")
         case .screenshotArea: T("Skrinshot (qism)", "Снимок области", "Area screenshot")
         case .showDesktop: T("Ish stoli", "Рабочий стол", "Show Desktop")
         case .missionControl: "Mission Control"
@@ -116,6 +116,8 @@ struct Settings: Codable, Equatable {
     var lang = Lang.preferred()
     var trigger = TriggerKey.rightCommand
     var showMap = true
+    var style = PadStyle.tomchiB
+    var color = PadColor.asl
     var zones: Set<String> = Set(Zone.allCases.map(\.rawValue))
     var sensitivity = 1.0
     var absoluteLevels = false
@@ -143,6 +145,7 @@ struct Settings: Codable, Equatable {
         // Til tanlovi bo'lmagan eski versiyalar faqat o'zbekcha edi.
         lang = get(.lang, .uz)
         enabled = get(.enabled, d.enabled); trigger = get(.trigger, d.trigger)
+        style = get(.style, d.style); color = get(.color, d.color)
         showMap = get(.showMap, d.showMap); zones = get(.zones, d.zones)
         sensitivity = min(2, max(0.5, get(.sensitivity, d.sensitivity)))
         absoluteLevels = get(.absoluteLevels, d.absoluteLevels); seekMode = get(.seekMode, d.seekMode)
@@ -152,7 +155,7 @@ struct Settings: Codable, Equatable {
 
     func isOn(_ z: Zone) -> Bool { zones.contains(z.rawValue) }
     var layout: PadLayout {
-        var l = PadLayout(); l.enabled = Set(Zone.allCases.filter(isOn)); return l
+        var l = style.layout; l.enabled = Set(Zone.allCases.filter(isOn)); return l
     }
 
     static let key = "settings.v1"

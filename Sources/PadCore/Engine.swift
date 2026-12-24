@@ -163,7 +163,7 @@ public struct PadEngine {
         case .buttons: if let h = t.highlight { out.append(.trigger(h)) }
         case .seek:
             if t.maxTravel < Self.tapTravel, time - t.startTime < Self.tapTime {
-                out.append(.seek(t.start.x >= 0.5 ? 1 : -1))
+                out.append(.seek(t.start.x >= layout.rect(.seek).midX ? 1 : -1))
             }
         case .shape:
             // Shunchaki tegib ketish shakl hisoblanmaydi.
@@ -174,15 +174,16 @@ public struct PadEngine {
         return out
     }
 
-    /// Tepa chiziqdan pastroqqa surilsa, tanlov bekor bo'ladi.
+    /// Tugmalar chizig'idan markazga surilsa, tanlov bekor bo'ladi.
     private func button(at p: Pt) -> Int? {
-        guard buttonCount > 0, p.y >= 1 - layout.top - 0.08 else { return nil }
-        return min(buttonCount - 1, max(0, Int(p.x * Double(buttonCount))))
+        let r = layout.rect(.buttons)
+        guard buttonCount > 0, layout.flipped ? p.y <= r.maxY + 0.08 : p.y >= r.minY - 0.08 else { return nil }
+        return min(buttonCount - 1, max(0, Int((p.x - r.minX) / r.width * Double(buttonCount))))
     }
 
     /// Chetlarda 0 va 100% ga oson yetish uchun 8% zaxira.
     private func absolute(_ p: Pt) -> Double {
         let r = layout.rect(.volume), m = 0.08
-        return min(1, max(0, (p.y / r.height - m) / (1 - 2 * m)))
+        return min(1, max(0, ((p.y - r.minY) / r.height - m) / (1 - 2 * m)))
     }
 }

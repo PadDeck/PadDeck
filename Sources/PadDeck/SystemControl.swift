@@ -32,6 +32,28 @@ enum Volume {
         if f > 0, muted == true { setMuted(false) }
         return AudioObjectSetPropertyData(d, &a, 0, nil, 4, &f) == noErr
     }
+    /// Oxirgi eshitiladigan ovoz: 0 da qolgan ovozni yoqishda shunga qaytiladi.
+    private static var audible = 0.25
+    private static let floor = 0.005
+    /// Eshitilmayaptimi: ovozsiz rejim yoki ovoz 0.
+    static var silent: Bool? {
+        let v = get()
+        if muted == true { return true }
+        return v.map { $0 < floor } ?? muted
+    }
+    static func remember() { if muted != true, let v = get(), v >= floor { audible = v } }
+    /// O'chirish va yoqish. Yoqilganda ovoz albatta eshitiladi: sath 0 bo'lsa, avvalgisi tiklanadi.
+    static func toggleMute() -> Bool {
+        guard let silent else { return false }
+        if silent {
+            let unmuted = muted == nil || setMuted(false)
+            if let v = get(), v < floor { return set(audible) && unmuted }
+            return unmuted
+        }
+        remember()
+        // Ba'zi tashqi qurilmalarda ovozsiz rejim yo'q, ularda sath 0 qilinadi.
+        return muted == nil ? set(0) : setMuted(true)
+    }
     static var muted: Bool? {
         guard let d = device() else { return nil }
         var a = address(kAudioDevicePropertyMute)
@@ -141,7 +163,7 @@ enum Actions {
         case .nextTrack: Keys.media(.next)
         case .prevTrack: Keys.media(.previous)
         case .mute:
-            guard let m = Volume.muted, Volume.setMuted(!m) else { return T("Bu qurilmada ovozsiz rejim yo‘q", "Это устройство нельзя заглушить", "This device can’t be muted") }
+            guard Volume.toggleMute() else { return T("Bu qurilmada ovozsiz rejim yo‘q", "Это устройство нельзя заглушить", "This device can’t be muted") }
         case .spotlight: Keys.tap(49, .maskCommand)
         case .lockScreen: Keys.tap(12, [.maskCommand, .maskControl])
         case .displaySleep:

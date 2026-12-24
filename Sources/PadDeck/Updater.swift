@@ -6,7 +6,7 @@ import SwiftUI
 /// repo yoki tarmoq buzilsa ham begona dastur Universal kirish ruxsatiga ega bo'lib qolmaydi.
 final class Updater: ObservableObject {
     static let shared = Updater()
-    static let repo = "ibrohim-musayev/PadDeck"
+    static let repo = "PadDeck/PadDeck"
     static let asset = "PadDeck.zip"
     static let maxBytes = 200_000_000
 
@@ -147,7 +147,7 @@ struct UpdateBadge: View {
         VStack(alignment: .leading, spacing: 7) {
             switch u.state {
             case .available(let r):
-                Text(T("Yangi versiya: \(r.version)", "Новая версия: \(r.version)", "New version: \(r.version)")).font(.callout.weight(.semibold))
+                Text(T("Yangi versiya: {0}", "Новая версия: {0}", "New version: {0}", r.version)).font(.callout.weight(.semibold))
                 action(T("Yangilash", "Обновить", "Update"), "arrow.down.circle.fill") { u.install(r) }
             case .working:
                 HStack(spacing: 8) { ProgressView().controlSize(.small); Text(T("Yangilanmoqda…", "Обновление…", "Updating…")).font(.callout) }
@@ -158,7 +158,10 @@ struct UpdateBadge: View {
             case .checking:
                 HStack(spacing: 8) { ProgressView().controlSize(.small); Text(T("Tekshirilmoqda…", "Проверка…", "Checking…")).font(.caption) }
             case .idle, .upToDate:
-                Text("PadDeck \(Updater.current)").font(.caption).foregroundStyle(.secondary)
+                HStack(spacing: 9) {
+                    Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 54, height: 54)
+                    Text("PadDeck \(Updater.current)").font(.callout.weight(.medium))
+                }.padding(.leading, -6)
                 if u.state == .upToDate { Label(T("Eng yangi versiya", "Последняя версия", "Up to date"), systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(.green) }
                 link(T("Yangilanishni tekshirish", "Проверить обновления", "Check for updates")) { u.check(quiet: false) }
             }

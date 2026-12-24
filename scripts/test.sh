@@ -1,6 +1,7 @@
 #!/bin/bash
 # Bir marta (optimallashtirib) yig'adi, keyin mustaqil guruhlarni bir vaqtda 6 tadan yurgizadi.
 cd "$(dirname "$0")/.." || exit 1
+python3 scripts/check-translations.py || exit 1
 S=.build/check; mkdir -p $S
 A=(-c release --scratch-path $S -Xswiftc -enable-testing)
 swift build "${A[@]}" --product CoreCheck > $S/build.log 2>&1 || { grep "error:" $S/build.log | head -20; exit 1; }

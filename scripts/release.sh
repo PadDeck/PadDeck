@@ -9,4 +9,4 @@ git fetch -q origin main && [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/
 ./scripts/build.sh
 codesign -d -r- dist/PadDeck.app 2>&1 | grep -q "certificate leaf" || { echo "Imzo noto'g'ri"; exit 1; }
 rm -f dist/PadDeck.zip; ditto -c -k --keepParent dist/PadDeck.app dist/PadDeck.zip
-gh release create "v$V" dist/PadDeck.zip --repo ibrohim-musayev/PadDeck --target "$(git rev-parse HEAD)" --title "PadDeck $V" --notes "${1:-PadDeck $V}"
+gh release create "v$V" dist/PadDeck.zip --repo PadDeck/PadDeck --target "$(git rev-parse HEAD)" --title "PadDeck $V" --notes "${1:-PadDeck $V}"

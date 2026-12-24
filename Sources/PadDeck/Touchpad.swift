@@ -22,6 +22,8 @@ final class Touchpad {
     private var rescan: DispatchWorkItem?
 
     var onEvents: (([PadEvent]) -> Void)?
+    /// Faqat sinov uchun: qurilmadan haqiqiy barmoqli kadr keldi.
+    var onRealFrame: (() -> Void)?
     var deviceCount: Int { devices.count }
 
     private let handle = dlopen("/System/Library/PrivateFrameworks/MultitouchSupport.framework/MultitouchSupport", RTLD_NOW)
@@ -51,6 +53,8 @@ final class Touchpad {
                                      pos: Pt(min(1, max(0, x)), min(1, max(0, y))), isNew: state == 3))
             }
         }
+        // Sinovda haqiqiy barmoq faqat sanaladi, natijaga aralashmaydi.
+        if let onRealFrame { if !touches.isEmpty { onRealFrame() }; return }
         feed(device: device, touches: touches)
     }
 

@@ -29,13 +29,17 @@ struct ZoneTests {
         check(l.zone(at: Pt(0.95, 0.5)) == .volume)
         check(l.zone(at: Pt(0.05, 0.5)) == .brightness)
         check(l.zone(at: Pt(0.5, 0.1)) == .seek)
-        check(l.zone(at: Pt(0.99, 0.95)) == .buttons)
+        check(l.zone(at: Pt(0.5, 0.95)) == .buttons)
+        // Slayderlar to'liq bo'yga: burchaklar ham ularniki.
+        check(l.zone(at: Pt(0.99, 0.95)) == .volume && l.zone(at: Pt(0.01, 0.99)) == .brightness)
         check(l.zone(at: Pt(0.5, 0.5)) == .shape)
     }
     /// Chizilgan to'rtburchaklar bilan barmoq tegadigan joy har doim mos bo'lsin.
     func rectsMatchHitTest() {
-        for mask in 0..<32 {
+        for variant in 0..<8 { for mask in 0..<32 {
             var l = PadLayout()
+            l.slidersRight = variant & 1 == 1; l.flipped = variant & 2 == 2; l.wideButtons = variant & 4 == 4
+            if variant == 3 { l.side = 0.235; l.top = 0.3 }
             l.enabled = Set(Zone.allCases.enumerated().filter { mask >> $0.offset & 1 == 1 }.map(\.element))
             for i in 0..<50 { for j in 0..<50 {
                 let p = Pt((Double(i) + 0.5) / 50, (Double(j) + 0.5) / 50)
@@ -43,7 +47,7 @@ struct ZoneTests {
                 check(hits.count <= 1)
                 check(hits.first == l.zone(at: p))
             } }
-        }
+        } }
     }
 }
 
@@ -51,8 +55,8 @@ struct EngineTests {
     func volumeUpAndDown() {
         var e = engine()
         let up = total(drag(&e, line(Pt(0.95, 0.1), Pt(0.95, 0.7))))
-        check(up > 0.65 && up < 0.8)
-        check(total(drag(&e, line(Pt(0.95, 0.7), Pt(0.95, 0.1)))) < -0.65)
+        check(up > 0.52 && up < 0.62)
+        check(total(drag(&e, line(Pt(0.95, 0.7), Pt(0.95, 0.1)))) < -0.52)
     }
     func tapDoesNotChangeLevel() {
         var e = engine()
@@ -66,7 +70,7 @@ struct EngineTests {
     }
     func absolute() {
         var e = engine { $0.absoluteLevels = true }
-        let v = drag(&e, line(Pt(0.95, 0.0), Pt(0.95, 0.78))).compactMap { x -> Double? in
+        let v = drag(&e, line(Pt(0.95, 0.0), Pt(0.95, 0.95))).compactMap { x -> Double? in
             if case .levelSet(.volume, let v) = x { return v }; return nil }
         check(v.first == 0 && v.last == 1)
     }
@@ -81,10 +85,29 @@ struct EngineTests {
     }
     func buttons() {
         var e = engine()
-        for i in 0..<5 { check(triggers(drag(&e, [Pt(0.1 + 0.2 * Double(i), 0.9)])) == [i]) }
-        check(triggers(drag(&e, line(Pt(0.1, 0.9), Pt(0.99, 0.9)))) == [4])
+        for i in 0..<5 { check(triggers(drag(&e, [Pt(0.155 + 0.69 * (Double(i) + 0.5) / 5, 0.9)])) == [i]) }
+        check(triggers(drag(&e, line(Pt(0.2, 0.9), Pt(0.99, 0.9)))) == [4])
         check(triggers(drag(&e, line(Pt(0.5, 0.9), Pt(0.5, 0.4)))).isEmpty)
-        check(triggers(drag(&e, [Pt(1.0, 1.0)])) == [4])
+        check(triggers(drag(&e, [Pt(1.0, 1.0)])).isEmpty)
+        // Slayder o'chirilsa, tugmalar bo'shagan joyga yoyiladi.
+        e.layout.enabled = [.buttons]
+        check(triggers(drag(&e, [Pt(1.0, 1.0)])) == [4] && triggers(drag(&e, [Pt(0.0, 0.9)])) == [0])
+    }
+    /// Dok: tugmalar pastda, video tepada. Markaz: ikkala slayder o'ngda.
+    func otherLayouts() {
+        var e = engine { $0.layout.flipped = true }
+        check(triggers(drag(&e, [Pt(0.5, 0.1)])) == [2] && triggers(drag(&e, line(Pt(0.5, 0.1), Pt(0.5, 0.6)))).isEmpty)
+        check(seeks(drag(&e, [Pt(0.8, 0.95), Pt(0.8, 0.951)])) == [1])
+        e = engine { $0.layout.slidersRight = true }
+        check(drag(&e, line(Pt(0.77, 0.3), Pt(0.77, 0.6))).first == .began(.brightness))
+        check(drag(&e, line(Pt(0.95, 0.3), Pt(0.95, 0.6))).first == .began(.volume))
+        check(drag(&e, line(Pt(0.05, 0.3), Pt(0.05, 0.6))).first == .began(.shape))
+        check(seeks(drag(&e, [Pt(0.4, 0.1), Pt(0.4, 0.101)])) == [1] && seeks(drag(&e, [Pt(0.3, 0.1), Pt(0.3, 0.101)])) == [-1])
+        check(drag(&e, [Pt(1.05, 1.05)]).first == .began(.volume))
+        // Klassik: burchaklar tugmalarniki, slayderlar pastroqdan boshlanadi.
+        e = engine { $0.layout.wideButtons = true; $0.absoluteLevels = true }
+        check(triggers(drag(&e, [Pt(0.99, 0.95)])) == [4] && triggers(drag(&e, [Pt(0.01, 0.95)])) == [0])
+        check(drag(&e, [Pt(0.95, 0.77)]).contains(.levelSet(.volume, 1)) && drag(&e, [Pt(0.95, 0.01)]).contains(.levelSet(.volume, 0)))
     }
     func releaseCancels() {
         var e = engine()

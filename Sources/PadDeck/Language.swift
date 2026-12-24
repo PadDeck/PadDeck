@@ -1,9 +1,16 @@
 import Foundation
 
 enum Lang: String, Codable, CaseIterable, Identifiable {
-    case uz, ru, en
+    case uz, ru, en, tr, kk, es, de, fr, pt, it, zh, ja, ko, ar, hi
     var id: String { rawValue }
-    var title: String { switch self { case .uz: "O‘zbekcha"; case .ru: "Русский"; case .en: "English" } }
+    var title: String {
+        switch self {
+        case .uz: "O‘zbekcha"; case .ru: "Русский"; case .en: "English"; case .tr: "Türkçe"; case .kk: "Қазақша"
+        case .es: "Español"; case .de: "Deutsch"; case .fr: "Français"; case .pt: "Português"; case .it: "Italiano"
+        case .zh: "简体中文"; case .ja: "日本語"; case .ko: "한국어"; case .ar: "العربية"; case .hi: "हिन्दी"
+        }
+    }
+    var rightToLeft: Bool { self == .ar }
 
     /// Interfeysning joriy tili (Controller sozlamadan yangilab turadi).
     static var current = Lang.uz
@@ -14,9 +21,11 @@ enum Lang: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-/// Uchala tarjima bir joyda turadi, shuning uchun birortasi tushib qolsa kod yig'ilmaydi.
-func T(_ uz: String, _ ru: String, _ en: String) -> String {
-    switch Lang.current { case .uz: uz; case .ru: ru; case .en: en }
+/// Uch asosiy til kodning o'zida, qolganlari `Translations.swift` da (kaliti — inglizcha matn; yo'q bo'lsa inglizcha chiqadi).
+/// Matndagi {0}, {1} o'rniga `args` qo'yiladi.
+func T(_ uz: String, _ ru: String, _ en: String, _ args: String...) -> String {
+    let s = switch Lang.current { case .uz: uz; case .ru: ru; case .en: en; default: Translations.table[Lang.current]?[en] ?? en }
+    return args.enumerated().reduce(s) { $0.replacingOccurrences(of: "{\($1.offset)}", with: $1.element) }
 }
 
 /// Qo'llab-quvvatlash sahifasi. Manzil yig'ish paytida beriladi (DONATE_URL), berilmasa bo'lim ko'rinmaydi.
@@ -27,6 +36,6 @@ enum Donate {
         return u
     }
     static func page(amount: Int) -> URL? {
-        url?.appending(queryItems: [URLQueryItem(name: "amount", value: String(amount)), URLQueryItem(name: "lang", value: Lang.current.rawValue)])
+        url?.appending(queryItems: [URLQueryItem(name: "amount", value: String(amount)), URLQueryItem(name: "lang", value: [.uz, .ru].contains(Lang.current) ? Lang.current.rawValue : "en")])
     }
 }
