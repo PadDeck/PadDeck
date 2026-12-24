@@ -1,0 +1,10 @@
+.build/
+dist/
+.DS_Store
+# Kalit va sirlar hech qachon repoga tushmasin
+.env*
+*.p12
+*.pem
+*.key
+*.cer
+*.mobileprovision
