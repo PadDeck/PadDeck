@@ -26,6 +26,10 @@ cp -R dist/PadDeck.app /Applications/ && open /Applications/PadDeck.app
 
 Birinchi ochilishda Tizim sozlamalari → Maxfiylik va xavfsizlik → **Universal kirish** ro‘yxatida PadDeck’ni yoqing. Bu tugma bosilganini bilish va kursorni to‘xtatib turish uchun kerak. Ilova bosilgan matnni saqlamaydi va hech qayerga yubormaydi.
 
+## Yangilanish
+
+Ilova kuniga bir marta GitHub Releases’ni tekshiradi. Yangi versiya chiqsa, sozlamalar oynasining chap pastida **Yangilash** tugmasi paydo bo‘ladi. Faqat o‘rnatilgan ilova bilan bir xil imzodagi versiya o‘rnatiladi. O‘zingiz yig‘gan nusxa imzosi boshqa, uni `git pull` va qayta yig‘ish bilan yangilang.
+
 ## Sinovlar
 
 - `scripts/test.sh` — zonalar, harakatlar va shakl tanish mantig‘i

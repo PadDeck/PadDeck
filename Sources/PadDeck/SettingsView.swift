@@ -20,12 +20,14 @@ final class Navigation: ObservableObject {
 struct SettingsView: View {
     @ObservedObject var c: Controller
     @ObservedObject var nav: Navigation
+    @ObservedObject var updater = Updater.shared
     private var page: Page { get { nav.page ?? .general } nonmutating set { nav.page = newValue } }
 
     var body: some View {
         NavigationSplitView {
             List(Page.visible, selection: $nav.page) { p in Label(p.title, systemImage: p.symbol).tag(p) }
-                .navigationSplitViewColumnWidth(190)
+                .navigationSplitViewColumnWidth(200)
+                .safeAreaInset(edge: .bottom, spacing: 0) { UpdateBadge(u: updater) }
         } detail: {
             Form {
                 switch page {

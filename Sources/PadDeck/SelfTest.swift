@@ -21,6 +21,7 @@ enum SelfTest {
         // Taymer orqali: asosiy navbat blokidan boshlansa, ichki spin() navbatni yurgiza olmaydi.
         RunLoop.main.add(Timer(timeInterval: 0.1, repeats: false) { _ in
             if CommandLine.arguments.contains("--e2e") { endToEnd() }
+            else if let i = CommandLine.arguments.firstIndex(of: "--install-zip"), CommandLine.arguments.count > i + 2 { installZip(CommandLine.arguments[i + 1], CommandLine.arguments[i + 2]) }
             else if CommandLine.arguments.contains("--shots") { shots(outDir) }
             else { body(outDir) }
             print(fails == 0 ? "SELFTEST O'TDI" : "SELFTEST: \(fails) XATO"); exit(fails == 0 ? 0 : 1)
@@ -99,6 +100,12 @@ enum SelfTest {
             let w = DonateReminder.makeWindow(choice: ch) {}
             w.orderFrontRegardless(); spin(0.5); capture(w, dir, "donat-" + n); w.orderOut(nil)
         }
+        let r = Updater.Release(version: "1.2.0", zip: URL(string: "https://github.com/x")!, page: URL(string: "https://github.com/x")!)
+        for (n, st) in [("bor", .available(r)), ("jarayon", .working(r)), ("xato", .failed(Updater.text(.signature), r)), ("yangi", .upToDate)] as [(String, Updater.State)] {
+            let w = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 210, height: 90), styleMask: .borderless, backing: .buffered, defer: false)
+            w.isReleasedWhenClosed = false; w.contentView = NSHostingView(rootView: UpdateBadge(u: UpdateBadge.preview(st)))
+            w.orderFrontRegardless(); spin(0.3); capture(w, dir, "yangilash-" + n); w.orderOut(nil)
+        }
         for lang in Lang.allCases { Controller.shared.settings.lang = lang; Lang.current = lang; for p in Page.allCases {
             let w = AppDelegate.makeWindow(page: p)
             w.orderFrontRegardless(); spin(0.6); capture(w, dir, "settings-\(lang.rawValue)-" + p.rawValue); w.orderOut(nil)
@@ -146,6 +153,13 @@ enum SelfTest {
         raw(3, 0.5, 0.9); raw(4, 0.5, 0.9); check(c.hud.zone == .buttons, "yangi barmoq ishlaydi")
         raw(5, 0.5, 0.9); check(actions == 1, "ko'tarilganda tugma ishga tushadi")
         raw(nil, 0, 0); c.close(); spin(1)
+    }
+
+    /// `--selftest --install-zip <zip> <ilova>`: tarmoqsiz o'rnatish qadami.
+    private static func installZip(_ zip: String, _ app: String) {
+        let old = NSDictionary(contentsOfFile: app + "/Contents/Info.plist")?["CFBundleShortVersionString"] as? String ?? "0"
+        do { try Updater.install(zip: URL(filePath: zip), over: URL(filePath: app), current: old); print("natija: o'rnatildi") }
+        catch { print("natija: \(error)") }
     }
 
     /// Har bir tugma varianti o'zida ochiladi, boshqalarida ochilmaydi.
@@ -211,6 +225,12 @@ enum SelfTest {
         check(Lang.preferred(["ru-RU", "en"]) == .ru && Lang.preferred(["uz-Cyrl-UZ"]) == .uz && Lang.preferred(["fr-FR", "en-GB"]) == .en && Lang.preferred(["de"]) == .en, "til macOS'ga qarab tanlanadi")
         check(partial?.lang == .uz, "eski foydalanuvchida o'zbekcha qoladi")
         check(Donate.parse("https://speechlab.uz/x") != nil && Donate.parse("") == nil && Donate.parse("http://x.uz") == nil && Donate.parse(nil) == nil, "donat manzili faqat https")
+        check(Updater.isNewer("1.10", than: "1.9.9") && Updater.isNewer("2", than: "1.9") && !Updater.isNewer("1.1.0", than: "1.1") && !Updater.isNewer("1.0", than: "1.1") && !Updater.isNewer("x", than: "1"), "versiyalar to'g'ri solishtiriladi")
+        func rel(_ tag: String, _ url: String, _ extra: String = "") -> Updater.Release? {
+            Updater.parse(Data("{\"tag_name\":\"\(tag)\",\"html_url\":\"https://github.com/a/b\",\(extra)\"assets\":[{\"name\":\"PadDeck.zip\",\"browser_download_url\":\"\(url)\"}]}".utf8))
+        }
+        check(rel("v1.2.0", "https://github.com/a/PadDeck.zip")?.version == "1.2.0", "reliz o'qiladi")
+        check(rel("v1.2.0", "https://evil.com/PadDeck.zip") == nil && rel("beta", "https://github.com/a") == nil && rel("v2", "https://github.com/a", "\"draft\":true,") == nil, "begona yoki qoralama reliz rad etiladi")
         let day = 86_400.0, now = Date()
         check(!DonateReminder.isDue(last: nil, now: now) && !DonateReminder.isDue(last: now - 29 * day, now: now), "donat oynasi 30 kundan oldin chiqmaydi")
         check(DonateReminder.isDue(last: now - 30 * day, now: now) && DonateReminder.isDue(last: now + 9 * day, now: now), "30 kunda chiqadi, soat adashsa ham")

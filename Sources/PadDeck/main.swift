@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         Controller.shared.start()
         Controller.shared.enableLoginByDefault()
         DonateReminder.shared.start()
+        Updater.shared.start()
         let d = UserDefaults.standard
         if !Controller.shared.trusted || !d.bool(forKey: "launched") { showSettings() }
         d.set(true, forKey: "launched")
@@ -42,12 +43,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         m.addItem(.separator())
         let t = m.addItem(withTitle: T("Yoqilgan", "Включено", "Enabled"), action: #selector(toggle), keyEquivalent: ""); t.target = self; t.state = c.settings.enabled ? .on : .off
         m.addItem(withTitle: T("Sozlamalar…", "Настройки…", "Settings…"), action: #selector(showSettings), keyEquivalent: ",").target = self
+        if let r = Updater.shared.available {
+            m.addItem(withTitle: T("Yangilash: \(r.version)", "Обновить до \(r.version)", "Update to \(r.version)"), action: #selector(update), keyEquivalent: "").target = self
+        }
         if Donate.url != nil { m.addItem(withTitle: T("PadDeck’ni qo‘llab-quvvatlash…", "Поддержать PadDeck…", "Support PadDeck…"), action: #selector(donate), keyEquivalent: "").target = self }
         m.addItem(.separator())
         m.addItem(withTitle: T("PadDeck’dan chiqish", "Завершить PadDeck", "Quit PadDeck"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
     @objc private func toggle() { Controller.shared.settings.enabled.toggle() }
 
+    @objc private func update() { if let r = Updater.shared.available { showSettings(); Updater.shared.install(r) } }
     @objc private func donate() { DonateReminder.shared.show(); NSApp.activate() }
 
     /// Matn maydonida ⌘C/⌘V, oynada ⌘W ishlashi uchun.

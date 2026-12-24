@@ -22,7 +22,7 @@ cat > "$A/Contents/Info.plist" <<'P'
 <key>CFBundleExecutable</key><string>PadDeck</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleShortVersionString</key><string>0</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>CFBundleDevelopmentRegion</key><string>uz</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
@@ -30,6 +30,9 @@ cat > "$A/Contents/Info.plist" <<'P'
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 P
+V="${VERSION:-$(cat VERSION)}"
+plutil -replace CFBundleShortVersionString -string "$V" "$A/Contents/Info.plist"
+plutil -replace CFBundleVersion -string "$V" "$A/Contents/Info.plist"
 # Donat sahifasi tayyor bo'lsa: DONATE_URL=https://... scripts/build.sh
 [ -n "${DONATE_URL:-}" ] && plutil -insert PadDeckDonateURL -string "$DONATE_URL" "$A/Contents/Info.plist"
 plutil -lint -s "$A/Contents/Info.plist"
