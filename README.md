@@ -1,42 +1,95 @@
+<div align="center">
+
+<img src="docs/icon.png" width="120" alt="PadDeck belgisi">
+
 # PadDeck
 
-O‘ng ⌘ ni bosib turing — MacBook trackpadi boshqaruv paneliga aylanadi. Qo‘yib yuborsangiz, yana oddiy trackpad.
+**MacBook trackpadini boshqaruv paneliga aylantiring**
 
-*Hold right ⌘ and your MacBook trackpad becomes a control panel. Let go and it’s a normal trackpad again.*
+Bitta tugmani bosib turing: ovoz, yorqinlik, video va ilovalar barmog‘ingiz ostida.<br>Qo‘yib yuborsangiz, yana oddiy trackpad.
 
-| Joy | Vazifa | Zone |
-|---|---|---|
-| O‘ng chet | Ovoz | Volume |
-| Chap chet | Yorqinlik | Brightness |
-| Past chet | Videoni o‘tkazish | Skip through a video |
-| Tepa chiziq | O‘zingiz tanlagan 5 ta tugma | Five buttons of your choice |
-| O‘rta | Shakl chizish: aylana → Mission Control va h.k. | Draw shapes |
+[![Yuklab olish](https://img.shields.io/badge/⬇_Yuklab_olish-PadDeck_for_Mac-2F6BFF?style=for-the-badge)](https://github.com/ibrohim-musayev/PadDeck/releases/latest/download/PadDeck.zip)
 
-Interfeys: o‘zbekcha, русский, English. Dizayn — macOS 26 Liquid Glass.
+[![Versiya](https://img.shields.io/github/v/release/ibrohim-musayev/PadDeck?label=versiya&color=5EE2CE)](https://github.com/ibrohim-musayev/PadDeck/releases/latest)
+![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black)
+![Apple Silicon](https://img.shields.io/badge/Apple-Silicon-black)
+![Bepul](https://img.shields.io/badge/narxi-bepul-62E278)
+
+**O‘zbekcha** · [Русский](#русский) · [English](#english)
+
+<img src="docs/paddeck.jpg" width="440" alt="MacBook’da ishlayotgan PadDeck">
+
+</div>
+
+## Nima qila oladi
+
+| Trackpadning joyi | Vazifasi |
+|---|---|
+| 🔊 **O‘ng chet** | Ovozni balandlatish va pasaytirish |
+| ☀️ **Chap chet** | Ekran yorqinligi |
+| ⏩ **Past chet** | Videoni oldinga yoki orqaga o‘tkazish |
+| 🎛 **Tepa chiziq** | O‘zingiz tanlagan 5 ta tugma: ilova, sayt, skrinshot, pauza… |
+| ✍️ **O‘rtasi** | Shakl chizish: masalan, aylana barcha oynalarni ko‘rsatadi |
+
+<div align="center"><img src="docs/zonalar.jpg" width="640" alt="Ovoz, video, tugmalar va shakl zonalari"></div>
+
+Bosib turiladigan tugmani o‘zingiz tanlaysiz: chap yoki o‘ng ⌘, ⌥, yoki chap ⌃. Interfeys uch tilda.
 
 ## O‘rnatish
 
-Talab: macOS 26+, Apple Silicon, Xcode Command Line Tools.
+1. **[PadDeck.zip](https://github.com/ibrohim-musayev/PadDeck/releases/latest/download/PadDeck.zip)** faylini yuklab oling va ustiga ikki marta bosib oching.
+2. **PadDeck**’ni **Applications** (Ilovalar) papkasiga suring va oching.
+3. macOS ilovani ochmaydi va ogohlantiradi. **Tizim sozlamalari → Maxfiylik va xavfsizlik** bo‘limini oching, pastga tushib, PadDeck yonidagi **Baribir ochish** (Open Anyway) tugmasini bosing.
+4. **Tizim sozlamalari → Maxfiylik va xavfsizlik → Universal kirish** (Accessibility) ro‘yxatida **PadDeck**’ni yoqing.
+5. O‘ng ⌘ ni bosib turing. Tayyor!
+
+> **Nega ogohlantirish chiqadi?** Ilova Apple’ning pullik tekshiruvidan (notarizatsiya) o‘tmagan. Kodi shu yerda ochiq: xohlasangiz o‘qing yoki o‘zingiz yig‘ing.
+
+**Yangilanish:** yangi versiya chiqsa, ilova sozlamalarining chap pastida **Yangilash** tugmasi paydo bo‘ladi.
+
+## Maxfiylik
+
+Universal kirish ruxsati tanlangan tugma bosilganini bilish va kursorni to‘xtatib turish uchun kerak. PadDeck yozganlaringizni saqlamaydi va hech qayerga yubormaydi. Internetga faqat GitHub’dan yangi versiyani tekshirish uchun chiqadi.
+
+---
+
+## Русский
+
+**PadDeck превращает трекпад MacBook в панель управления.** Удерживайте правый ⌘: правый край меняет громкость, левый яркость, нижний перематывает видео, сверху пять ваших кнопок, в центре можно рисовать фигуры. Отпустите, и это снова обычный трекпад.
+
+**[⬇ Скачать PadDeck.zip](https://github.com/ibrohim-musayev/PadDeck/releases/latest/download/PadDeck.zip)** (macOS 26+, Apple Silicon)
+
+1. Распакуйте архив, перенесите PadDeck в «Программы» и откройте.
+2. macOS покажет предупреждение, так как приложение не нотаризовано Apple. Откройте **Системные настройки → Конфиденциальность и безопасность** и нажмите **Все равно открыть**.
+3. Там же, в разделе **Универсальный доступ**, включите PadDeck.
+4. Язык меняется в настройках PadDeck.
+
+## English
+
+**PadDeck turns your MacBook trackpad into a control panel.** Hold right ⌘: the right edge is volume, the left edge is brightness, the bottom edge skips through video, the top strip holds five buttons of your choice, and you can draw shapes in the middle. Let go and it’s a normal trackpad again.
+
+**[⬇ Download PadDeck.zip](https://github.com/ibrohim-musayev/PadDeck/releases/latest/download/PadDeck.zip)** (macOS 26+, Apple Silicon)
+
+1. Unzip, move PadDeck to Applications and open it.
+2. macOS will warn you because the app isn’t notarized by Apple. Go to **System Settings → Privacy & Security** and click **Open Anyway**.
+3. In the same place, under **Accessibility**, turn PadDeck on.
+4. You can change the language in PadDeck’s settings.
+
+---
+
+<details>
+<summary><b>Dasturchilar uchun / For developers</b></summary>
 
 ```bash
 git clone https://github.com/ibrohim-musayev/PadDeck.git && cd PadDeck
-./scripts/build.sh
-cp -R dist/PadDeck.app /Applications/ && open /Applications/PadDeck.app
+./scripts/build.sh      # dist/PadDeck.app (Xcode Command Line Tools yetadi)
+./scripts/test.sh       # mantiq sinovlari
+dist/PadDeck.app/Contents/MacOS/PadDeck --selftest          # ovoz, yorqinlik, panel (qiymatlar qaytariladi)
+dist/PadDeck.app/Contents/MacOS/PadDeck --selftest --e2e    # haqiqiy tizim hodisalari bilan
 ```
 
-Birinchi ochilishda Tizim sozlamalari → Maxfiylik va xavfsizlik → **Universal kirish** ro‘yxatida PadDeck’ni yoqing. Bu tugma bosilganini bilish va kursorni to‘xtatib turish uchun kerak. Ilova bosilgan matnni saqlamaydi va hech qayerga yubormaydi.
-
-## Yangilanish
-
-Ilova kuniga bir marta GitHub Releases’ni tekshiradi. Yangi versiya chiqsa, sozlamalar oynasining chap pastida **Yangilash** tugmasi paydo bo‘ladi. Faqat o‘rnatilgan ilova bilan bir xil imzodagi versiya o‘rnatiladi. O‘zingiz yig‘gan nusxa imzosi boshqa, uni `git pull` va qayta yig‘ish bilan yangilang.
-
-## Sinovlar
-
-- `scripts/test.sh` — zonalar, harakatlar va shakl tanish mantig‘i
-- `dist/PadDeck.app/Contents/MacOS/PadDeck --selftest` — ovoz, yorqinlik, panel (qiymatlar joyiga qaytariladi)
-- `… --selftest <papka> --shots` — oynalar rasmlari
-- `… --selftest --e2e` — haqiqiy tizim hodisalari bilan (Universal kirish ruxsati kerak)
-
-## Eslatma
+O‘zingiz yig‘gan nusxaning imzosi boshqa, shuning uchun u ilova ichidan yangilanmaydi: `git pull` qilib qayta yig‘ing.
 
 Trackpad, yorqinlik va Mission Control uchun Apple’ning ochiq bo‘lmagan API’lari ishlatilgan: katta macOS yangilanishidan keyin tuzatish kerak bo‘lishi mumkin.
+
+</details>
