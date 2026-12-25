@@ -81,7 +81,7 @@ static class SelfTest
         var c = new Controller { Persists = false };
         List<PadAction> done = []; List<int> seeks = [];
         c.DryRun = done.Add; c.SeekSink = seeks.Add;
-        c.Start(new Settings { Language = Lang.En });
+        c.Start(new Settings { Language = Lang.En, Trigger = TriggerKey.RightCtrl });
         await Wait(700);
         Line(App.Details(c));
         Check(Sizes(), "structures have the sizes of the Windows headers");
@@ -115,8 +115,12 @@ static class SelfTest
         Check(c.IsOpen, "holding the key opens the panel");
         Check(c.Hud.Visible, "panel is on screen");
         Check(w.IsActive, "panel does not take the focus");
+        c.Input.Inject([new(7, new(0.5, 0.5), true)]); await Wait(60);
         GetCursorPos(out p0); Mouse(40, 40); await Wait(80); GetCursorPos(out p1);
-        Check(p1.X == p0.X && p1.Y == p0.Y, "pointer stands still while the panel is open");
+        Check(p1.X == p0.X && p1.Y == p0.Y, "a finger on the touchpad does not move the pointer while the panel is open");
+        c.Input.Inject([]); await Wait(700);
+        Mouse(-20, -20); await Wait(80); GetCursorPos(out p1);
+        Check(p1.X != p0.X && c.IsOpen, "a separate mouse still moves it");
         Shot("panel-open");
 
         async Task Swipe(params (double X, double Y)[] pts)
@@ -145,6 +149,16 @@ static class SelfTest
         Trigger(true); await Wait(300); Real(0x1B, true); Real(0x1B, false); await Wait(80);
         Check(!c.IsOpen && got.All(x => !x.Contains("Escape")), "Esc cancels: " + string.Join(" ", got)); Trigger(false); await Wait(200);
         Real(0x1B, true); Real(0x1B, false); await Wait(80); Check(got.Contains("+Escape") && got.Contains("-Escape"), "Esc works as usual afterwards");
+
+        // With a separate mouse Ctrl+click and Ctrl+wheel must stay what they are everywhere.
+        foreach (uint flag in (uint[])[2, 0x800])
+        {
+            got.Clear(); Trigger(true); await Wait(700); bool open = c.IsOpen;
+            Mouse(0, 0, flag); await Wait(100);
+            Check(open && !c.IsOpen && got.Contains("+RightCtrl"), $"mouse {(flag == 2 ? "click" : "wheel")} gives Ctrl back: " + string.Join(" ", got));
+            if (flag == 2) Mouse(0, 0, 4);
+            Trigger(false); await Wait(300); Check((GetAsyncKeyState(0xA3) & 0x8000) == 0, "and Ctrl is not stuck");
+        }
 
         // Volume: only where the machine has a sound device.
         Line($"     sound device: {Volume.Get()?.ToString("0.00") ?? "none"}, brightness: {Brightness.Get()?.ToString("0.00") ?? "none"}");
@@ -244,7 +258,7 @@ static class SelfTest
         c.Blocked = false; await Wait(80); Trigger(true); await Wait(300); Check(c.IsOpen, "and it works again afterwards"); Trigger(false); await Wait(400);
         foreach (var l in new[] { Lang.En, Lang.Uz, Lang.De, Lang.Ar })
         {
-            c.Settings = c.Settings with { Language = l, KeyTipShown = false, Trigger = TriggerKey.RightCtrl };
+            c.Settings = c.Settings with { Language = l, KeyTipShown = false, Trigger = TriggerKey.LeftCtrl };
             var kt = new SettingsWindow(c, up) { Topmost = true }; kt.Show(); kt.ShowKeyTip(); await Wait(600);
             Snap(kt, "keytip-" + l);
             var row = kt.KeyRow.TransformToVisual(kt.Tip!).TransformBounds(new Rect(kt.KeyRow.RenderSize));

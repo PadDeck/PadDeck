@@ -301,6 +301,10 @@ static class HoldKeyTests
         var v = h.OnMouseDown();
         Ok(!v.Swallow && v.Send.SequenceEqual([(RCtrl, true)]) && !h.Tick(1).Opened);
         Ok(Opened().OnMouseDown().Swallow);
+        // A separate mouse while the panel is open: an ordinary Ctrl+click.
+        var o = Opened(); v = o.OnMouseDown(false);
+        Ok(!v.Swallow && v.Closed && v.Send.Count == 1 && v.Send[0].Down && !o.IsActive);
+        Ok(!o.OnMouseDown(false).Swallow && o.OnMouseDown(false).Send.Count == 0);
     }
     public static void AltGr()
     {
@@ -344,7 +348,7 @@ static class HoldKeyTests
                 case 0: held = !held; Note(h.OnKey(RCtrl, held, t, r.Next(9) == 0), RCtrl, held); if (!held) Ok(!appSees && !open); break;
                 case 1: if (held) Note(h.OnKey(RCtrl, true, t, false), RCtrl, true); break;
                 case 2: Note(h.OnKey(LetterC, r.Next(2) == 0, t, false)); break;
-                case 3: Note(h.OnMouseDown()); break;
+                case 3: Note(h.OnMouseDown(r.Next(2) == 0)); break;
                 case 4: if (r.Next(8) == 0) Note(h.OnKey(Esc, true, t, false)); break;
                 default: Note(h.Tick(t)); break;
             }

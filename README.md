@@ -76,11 +76,11 @@ Occasionally a version is **required**, for example to fix a serious bug. It ins
 
 ## Windows
 
-Hold **right Ctrl** instead of ⌘. It works the same way, with seven designs made for Windows.
+Hold **left Ctrl** instead of ⌘. It works the same way, with seven designs made for Windows.
 
 1. Download **[PadDeck-Setup.exe](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup.exe)** and open it ([ARM laptops](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup-arm64.exe)). No administrator rights needed.
 2. If Windows says “Windows protected your PC”, choose **More info → Run anyway**. The app isn’t signed with a paid certificate.
-3. Choose your language and hold right Ctrl.
+3. Choose your language and hold left Ctrl.
 
 Prefer not to install? [The portable version](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-portable-x64.zip) runs straight from its folder.
 

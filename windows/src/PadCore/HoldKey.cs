@@ -96,11 +96,14 @@ public sealed class HoldKey
         return v;
     }
 
-    /// <summary>Ctrl+click before the panel opened stays Ctrl+click; while it is open, clicks are swallowed.</summary>
-    public KeyVerdict OnMouseDown()
+    /// <summary>
+    /// Ctrl+click before the panel opened stays Ctrl+click. While it is open, clicks of the touchpad are swallowed,
+    /// but a click or a wheel turn of a separate mouse means an ordinary Ctrl+click: the panel makes way.
+    /// </summary>
+    public KeyVerdict OnMouseDown(bool fromTouchpad = true)
     {
-        var v = new KeyVerdict { Swallow = state == State.Active };
-        if (state == State.Pending) { v.Send.Add((trigger, true)); state = State.Passing; }
+        var v = new KeyVerdict { Swallow = state == State.Active && fromTouchpad, Closed = state == State.Active && !fromTouchpad };
+        if (state == State.Pending || v.Closed) { v.Send.Add((trigger, true)); state = State.Passing; }
         return v;
     }
 

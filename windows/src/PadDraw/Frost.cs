@@ -11,7 +11,8 @@ public sealed partial class PadPainter
         using var small = src.Resize(new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Opaque), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
         using var o = SKSurface.Create(new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Opaque));
         using var p = new SKPaint { ImageFilter = SKImageFilter.CreateBlur(3.2f, 3.2f, SKShaderTileMode.Clamp) };
-        o.Canvas.DrawBitmap(small, 0, 0, new SKSamplingOptions(SKFilterMode.Linear), p);
+        using var im = SKImage.FromBitmap(small);
+        o.Canvas.DrawImage(im, 0, 0, new SKSamplingOptions(SKFilterMode.Linear), p);
         return o.Snapshot();
     }
 }

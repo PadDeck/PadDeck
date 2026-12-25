@@ -87,13 +87,13 @@ static class AppTests
         foreach (var bad in new[] { "", "nope", "[]", "null", "{\"Buttons\":3}", "{\"Zones\":[\"Moon\"]}", "{\"Buttons\":[null,null,null,null,null]}", "{\"Shapes\":{\"Circle\":null}}" })
         {
             var r = Settings.FromJson(bad);
-            T.Ok(r.Buttons.Length == 5 && r.Trigger == TriggerKey.RightCtrl, bad);
+            T.Ok(r.Buttons.Length == 5 && r.Trigger == TriggerKey.LeftCtrl, bad);
         }
         // One value from a newer version must not lose the rest.
         var t = Settings.FromJson(s.ToJson().Replace("\"Terminal\"", "\"Hologram\""));
         T.Ok(t.Style == PadStyle.Fluent && t.Trigger == TriggerKey.LeftCtrl && t.Language == Lang.Uz, "unknown style only");
         T.Ok(Settings.FromJson("{\"Style\":\"Aero\",\"Color\":\"Neon\"}") is { Style: PadStyle.Fluent, Color: PadColor.Neon }, "a removed design falls back");
-        T.Ok(Settings.FromJson("{\"Sensitivity\":900,\"Trigger\":77}") is { Sensitivity: 2, Trigger: TriggerKey.RightCtrl }, "out of range");
+        T.Ok(Settings.FromJson("{\"Sensitivity\":900,\"Trigger\":77}") is { Sensitivity: 2, Trigger: TriggerKey.LeftCtrl }, "out of range");
         var dir = Directory.CreateTempSubdirectory("paddeck").FullName;
         s.Save(Path.Combine(dir, "a", "settings.json")); s.Save(Path.Combine(dir, "a", "settings.json"));
         T.Ok(Settings.Load(Path.Combine(dir, "a", "settings.json")).ToJson() == s.ToJson() && Settings.Load(Path.Combine(dir, "none")).Enabled, "file");

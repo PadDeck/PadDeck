@@ -28,7 +28,7 @@ public sealed record PadAction(ActionKind Kind, string? Value = null, string? Na
     };
     /// <summary>For the narrow buttons of the panel.</summary>
     [JsonIgnore] public string ShortTitle => Kind == ActionKind.Snip ? ActionKind.Screenshot.Title() : Title;
-    [JsonIgnore] public string Icon => Kind == ActionKind.OpenApp && Value?.EndsWith("notepad.exe", StringComparison.OrdinalIgnoreCase) == true ? "notepad" : Kind.Icon();
+    [JsonIgnore] public string Icon => Kind == ActionKind.OpenApp && (Value?.EndsWith("notepad.exe", StringComparison.OrdinalIgnoreCase) == true || Value?.EndsWith("TextEditor.desktop") == true) ? "notepad" : Kind.Icon();
     static string AppName(string path)
     {
         var n = path[(path.LastIndexOfAny(['\\', '/']) + 1)..];
@@ -105,7 +105,7 @@ public sealed record Settings
     public bool Enabled { get; init; } = true;
     /// <summary>Null until the user has chosen a language.</summary>
     public Lang? Language { get; init; }
-    public TriggerKey Trigger { get; init; } = TriggerKey.RightCtrl;
+    public TriggerKey Trigger { get; init; } = TriggerKey.LeftCtrl;
     public bool ShowPanel { get; init; } = true;
     public PadStyle Style { get; init; } = PadStyle.Fluent;
     public PadColor Color { get; init; } = PadColor.Asl;
@@ -124,7 +124,7 @@ public sealed record Settings
     public PadAction[] Buttons { get; init; } = DefaultButtons;
     public Dictionary<PadShape, PadAction> Shapes { get; init; } = DefaultShapes;
 
-    public static PadAction[] DefaultButtons => [new(ActionKind.OpenApp, @"C:\Windows\System32\notepad.exe"), new(ActionKind.Snip), new(ActionKind.Desktop), new(ActionKind.PlayPause), new(ActionKind.Mute)];
+    public static PadAction[] DefaultButtons => [OperatingSystem.IsLinux() ? new(ActionKind.OpenApp, "org.gnome.TextEditor.desktop", "Text Editor") : new(ActionKind.OpenApp, @"C:\Windows\System32\notepad.exe"), new(ActionKind.Snip), new(ActionKind.Desktop), new(ActionKind.PlayPause), new(ActionKind.Mute)];
     public static Dictionary<PadShape, PadAction> DefaultShapes => new()
     {
         [PadShape.Circle] = new(ActionKind.TaskView), [PadShape.Square] = new(ActionKind.Screenshot), [PadShape.Triangle] = new(ActionKind.PlayPause), [PadShape.Check] = new(ActionKind.Desktop),

@@ -75,11 +75,11 @@ Ba’zan versiya **majburiy** bo‘ladi, masalan, jiddiy xato tuzatilganda. U av
 
 ## Windows
 
-⌘ o‘rniga **o‘ng Ctrl** bosib turiladi. Qolgani bir xil, Windows uchun alohida 7 ta dizayn bor.
+⌘ o‘rniga **chap Ctrl** bosib turiladi. Qolgani bir xil, Windows uchun alohida 7 ta dizayn bor.
 
 1. **[PadDeck-Setup.exe](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup.exe)** ni yuklab oling va oching ([ARM noutbuklar uchun](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup-arm64.exe)). Administrator huquqi kerak emas.
 2. “Windows protected your PC” oynasi chiqsa, **More info → Run anyway** ni bosing. Ilova pullik sertifikat bilan imzolanmagan.
-3. Tilni tanlang va o‘ng Ctrl ni bosib turing.
+3. Tilni tanlang va chap Ctrl ni bosib turing.
 
 O‘rnatishni xohlamasangiz, [o‘rnatilmaydigan variant](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-portable-x64.zip) ham bor: papkadan to‘g‘ridan-to‘g‘ri ochiladi.
 
