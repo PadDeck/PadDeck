@@ -166,10 +166,10 @@ enum SelfTest {
         if part != "sozlama" { glassShots(dir) }
         if part == "panel" { return }
         Donate.url = Donate.url ?? URL(string: "https://example.com/donate")
-        for (n, l, custom) in [("preset", Lang.uz, nil), ("boshqa", .ru, "75 000")] as [(String, Lang, String?)] {
-            Lang.current = l; let ch = DonateChoice(); if let custom { ch.preset = nil; ch.custom = custom }
-            let w = DonateReminder.makeWindow(choice: ch) {}
-            w.orderFrontRegardless(); spin(0.5); capture(w, dir, "donat-" + n); w.orderOut(nil)
+        for l in [Lang.uz, .ru, .de] {
+            Lang.current = l
+            let w = DonateReminder.makeWindow {}
+            w.orderFrontRegardless(); spin(0.5); capture(w, dir, "donat-" + l.rawValue); w.orderOut(nil)
         }
         let r = Updater.Release(version: "1.2.0", zip: URL(string: "https://github.com/x")!, page: URL(string: "https://github.com/x")!)
         for (n, st) in [("bor", .available(r)), ("jarayon", .working(r)), ("xato", .failed(Updater.text(.signature), r)), ("yangi", .upToDate), ("boshi", .idle)] as [(String, Updater.State)] {
@@ -379,13 +379,6 @@ enum SelfTest {
         check(Controller.linger(.level(.volume, 0.5), age: 0) == 0 && Controller.linger(.seek(1), age: 0) == 0 && Controller.linger(.message(symbol: "", text: "", ok: true), age: 1) == 0, "panel amaldan keyin kutib turmaydi")
         check(Controller.linger(.message(symbol: "", text: "", ok: true), age: 0.1) > 0.3 && Controller.linger(.message(symbol: "", text: "", ok: false), age: 0) > 1, "hozirgina chiqqan natija o'qib olinadi")
         check(partial?.showInDock == true, "eski foydalanuvchida Dock belgisi yoqiq")
-        let ch = DonateChoice()
-        check(ch.amount == 10_000 && DonateChoice.amounts == [10_000, 100_000, 500_000], "donat summalari")
-        ch.preset = nil; ch.custom = "25 000 so'm"; check(ch.amount == 25_000, "boshqa summa o'qiladi")
-        for bad in ["", "abc", "999", "999999999999999"] { ch.custom = bad; check(ch.amount == nil, "noto'g'ri summa: '\(bad)'") }
-        check(DonateChoice.format(1_500_000) == "1\u{00A0}500\u{00A0}000", "summa ko'rinishi")
-        let u0 = Donate.url; Donate.url = URL(string: "https://x.uz/donat"); Lang.current = .ru
-        check(Donate.page(amount: 10_000)?.absoluteString == "https://x.uz/donat?amount=10000&lang=ru", "donat havolasi"); Donate.url = u0; Lang.current = .uz
         let old = Lang.current
         for k in ActionKind.allCases where ![.none, .missionControl, .appExpose, .spotlight].contains(k) {
             let names = Set([Lang.uz, .ru, .en].map { l -> String in Lang.current = l; return k.title })

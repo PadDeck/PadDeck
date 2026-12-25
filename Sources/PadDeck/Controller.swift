@@ -12,7 +12,6 @@ final class Controller: ObservableObject {
     @Published private(set) var loginStatus = SMAppService.mainApp.status
     @Published var loginError: String?
     var onLanguage: (() -> Void)?
-    let donate = DonateChoice()
 
     /// Sinov foydalanuvchi sozlamalariga tegmasligi uchun.
     var persists = true

@@ -78,7 +78,7 @@ struct SettingsView: View {
                        "Приложение бесплатное. Если хотите помочь его развитию, поддержите любой суммой.",
                        "The app is free. If you’d like to help it grow, support it with any amount."))
                     .multilineTextAlignment(.center).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                DonatePicker(choice: c.donate).frame(maxWidth: 330)
+                DonateButton().frame(maxWidth: 330)
             }
             .frame(maxWidth: 420).frame(maxWidth: .infinity).padding(.vertical, 24)
         }

@@ -35,7 +35,4 @@ enum Donate {
         guard let s, let u = URL(string: s), u.scheme == "https", u.host()?.isEmpty == false else { return nil }
         return u
     }
-    static func page(amount: Int) -> URL? {
-        url?.appending(queryItems: [URLQueryItem(name: "amount", value: String(amount)), URLQueryItem(name: "lang", value: [.uz, .ru].contains(Lang.current) ? Lang.current.rawValue : "en")])
-    }
 }

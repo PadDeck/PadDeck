@@ -33,8 +33,9 @@ P
 V="${VERSION:-$(cat VERSION)}"
 plutil -replace CFBundleShortVersionString -string "$V" "$A/Contents/Info.plist"
 plutil -replace CFBundleVersion -string "$V" "$A/Contents/Info.plist"
-# Donat sahifasi tayyor bo'lsa: DONATE_URL=https://... scripts/build.sh
-[ -n "${DONATE_URL:-}" ] && plutil -insert PadDeckDonateURL -string "$DONATE_URL" "$A/Contents/Info.plist"
+# Donat sahifasi. DONATE_URL= (bo'sh) berilsa, ilovada donat ko'rinmaydi.
+DONATE_URL="${DONATE_URL-https://taps.so/ibrokhim_ai}"
+[ -z "$DONATE_URL" ] || plutil -insert PadDeckDonateURL -string "$DONATE_URL" "$A/Contents/Info.plist"
 plutil -lint -s "$A/Contents/Info.plist"
 # Mahalliy sertifikat bo'lsa u bilan imzolanadi: shunda yangilanganda Universal kirish ruxsati saqlanadi.
 ID="PadDeck Local Signing"
