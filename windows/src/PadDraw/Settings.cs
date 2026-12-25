@@ -106,6 +106,8 @@ public sealed record Settings
     /// <summary>Null until the user has chosen a language.</summary>
     public Lang? Language { get; init; }
     public TriggerKey Trigger { get; init; } = TriggerKey.LeftCtrl;
+    /// <summary>Until 1.1.1 the default was right Ctrl and it stayed in the saved file. It is moved to left Ctrl once; after that the user's choice is respected.</summary>
+    public bool LeftCtrlApplied { get; init; } = true;
     public bool ShowPanel { get; init; } = true;
     public PadStyle Style { get; init; } = PadStyle.Fluent;
     public PadColor Color { get; init; } = PadColor.Asl;
@@ -147,13 +149,15 @@ public sealed record Settings
         V Get<V>(string k, V def) { try { return o[k] is { } n ? n.Deserialize<V>(Json) ?? def : def; } catch (Exception e) when (e is JsonException or NotSupportedException or InvalidOperationException) { return def; } }
         E Known<E>(E v, E def) where E : struct, Enum => Enum.IsDefined(v) ? v : def;
         var b = Get(nameof(Buttons), d.Buttons);
+        var key = Known(Get(nameof(Trigger), d.Trigger), d.Trigger);
+        bool move = key == TriggerKey.RightCtrl && !Get(nameof(LeftCtrlApplied), false);
         return d with
         {
             Enabled = Get(nameof(Enabled), d.Enabled), Language = Get<Lang?>(nameof(Language), null) is { } l && Enum.IsDefined(l) ? l : null,
-            Trigger = Known(Get(nameof(Trigger), d.Trigger), d.Trigger), ShowPanel = Get(nameof(ShowPanel), d.ShowPanel),
+            Trigger = move ? TriggerKey.LeftCtrl : key, ShowPanel = Get(nameof(ShowPanel), d.ShowPanel),
             Style = Known(Get(nameof(Style), d.Style), d.Style), Color = Known(Get(nameof(Color), d.Color), d.Color),
             Zones = Get(nameof(Zones), d.Zones).Where(Enum.IsDefined).Distinct().ToArray(), Sensitivity = Math.Clamp(Get(nameof(Sensitivity), d.Sensitivity), 0.5, 2),
-            AbsoluteLevels = Get(nameof(AbsoluteLevels), d.AbsoluteLevels), Seek = Known(Get(nameof(Seek), d.Seek), d.Seek), AutostartApplied = Get(nameof(AutostartApplied), d.AutostartApplied), AutoUpdate = Get(nameof(AutoUpdate), d.AutoUpdate), KeyTipShown = Get(nameof(KeyTipShown), d.KeyTipShown),
+            AbsoluteLevels = Get(nameof(AbsoluteLevels), d.AbsoluteLevels), Seek = Known(Get(nameof(Seek), d.Seek), d.Seek), AutostartApplied = Get(nameof(AutostartApplied), d.AutostartApplied), AutoUpdate = Get(nameof(AutoUpdate), d.AutoUpdate), KeyTipShown = !move && Get(nameof(KeyTipShown), d.KeyTipShown),
             Opens = Math.Max(0, Get(nameof(Opens), d.Opens)), SupportAskedAt = Get<DateTime?>(nameof(SupportAskedAt), null),
             Buttons = b.Length == 5 && b.All(x => x is not null && Enum.IsDefined(x.Kind)) ? b : d.Buttons,
             Shapes = Get(nameof(Shapes), d.Shapes).Where(x => x.Value is not null && Enum.IsDefined(x.Key) && Enum.IsDefined(x.Value.Kind)).ToDictionary(),

@@ -93,6 +93,11 @@ static class AppTests
         var t = Settings.FromJson(s.ToJson().Replace("\"Terminal\"", "\"Hologram\""));
         T.Ok(t.Style == PadStyle.Fluent && t.Trigger == TriggerKey.LeftCtrl && t.Language == Lang.Uz, "unknown style only");
         T.Ok(Settings.FromJson("{\"Style\":\"Aero\",\"Color\":\"Neon\"}") is { Style: PadStyle.Fluent, Color: PadColor.Neon }, "a removed design falls back");
+        // The old default key is moved to left Ctrl once; a later choice and other keys stay.
+        var old = Settings.FromJson("{\"Trigger\":\"RightCtrl\",\"KeyTipShown\":true,\"Language\":\"Uz\"}");
+        T.Ok(old is { Trigger: TriggerKey.LeftCtrl, KeyTipShown: false, Language: Lang.Uz }, "old right Ctrl moves to left");
+        T.Ok(Settings.FromJson((old with { Trigger = TriggerKey.RightCtrl, KeyTipShown = true }).ToJson()) is { Trigger: TriggerKey.RightCtrl, KeyTipShown: true }, "right Ctrl chosen later stays");
+        T.Ok(Settings.FromJson("{\"Trigger\":\"RightAlt\",\"KeyTipShown\":true}") is { Trigger: TriggerKey.RightAlt, KeyTipShown: true }, "other keys stay");
         T.Ok(Settings.FromJson("{\"Sensitivity\":900,\"Trigger\":77}") is { Sensitivity: 2, Trigger: TriggerKey.LeftCtrl }, "out of range");
         var dir = Directory.CreateTempSubdirectory("paddeck").FullName;
         s.Save(Path.Combine(dir, "a", "settings.json")); s.Save(Path.Combine(dir, "a", "settings.json"));
