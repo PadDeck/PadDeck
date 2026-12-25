@@ -89,6 +89,8 @@ Windows 10 (2004) yoki yangirog‘i va precision touchpad kerak. Yangilanishlar 
 
 ## Ubuntu (beta)
 
+<img src="docs/ubuntu.jpg" width="640" alt="PadDeck Ubuntu’da: sozlamalar va panel">
+
 Windows’dagidek **chap Ctrl** bosib turiladi. Oddiy GNOME ish stoli bor Ubuntu 22.04 yoki yangirog‘i uchun.
 
 1. **[paddeck_amd64.deb](https://github.com/PadDeck/PadDeck/releases/download/linux/paddeck_amd64.deb)** ni (Intel va AMD) yoki [paddeck_arm64.deb](https://github.com/PadDeck/PadDeck/releases/download/linux/paddeck_arm64.deb) ni (ARM) yuklab oling.

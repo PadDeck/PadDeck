@@ -8,6 +8,8 @@ sudo apt install ./paddeck_amd64.deb
 
 To update, install the newer file the same way. To remove it: `sudo apt remove paddeck`.
 
+<img src="../docs/ubuntu.jpg" width="640" alt="PadDeck on Ubuntu: settings and panel">
+
 Hold **left Ctrl** and the touchpad becomes a control panel. The finger engine and the seven designs are the same as on Windows.
 
 - `helper/paddeckd.c`: a small system service, the only part that runs as root. It reads the keyboards and the touchpad and tells the app two things: that the key is held, and where the fingers are. What you type never leaves it.

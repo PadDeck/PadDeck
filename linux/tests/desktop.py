@@ -18,8 +18,9 @@ home = "/tmp/paddeck-home"; shutil.rmtree(home, ignore_errors=True); os.makedirs
 SOCK = home + "/input.sock"
 os.environ.update(DISPLAY=":77", HOME=home, XDG_CONFIG_HOME=home + "/.config", XDG_RUNTIME_DIR=home + "/run", PADDECK_SOCKET=SOCK, LANG="uz_UZ.UTF-8", XDG_SESSION_TYPE="x11", DBUS_SESSION_BUS_ADDRESS=f"unix:path={home}/run/bus")
 for k in ("WAYLAND_DISPLAY", "LC_ALL", "LC_MESSAGES"): os.environ.pop(k, None)
-procs = []; import atexit; atexit.register(lambda: [p.kill() for p in procs])
+procs = []; import atexit; atexit.register(lambda: [p.terminate() for p in procs[::-1]])
 def run(*a): p = subprocess.Popen(a, stdout=open(home + "/log", "a"), stderr=subprocess.STDOUT); procs.append(p); return p
+if os.path.exists("/tmp/.X77-lock") and not sh("pgrep", "Xvfb"): os.remove("/tmp/.X77-lock")  # left by a killed run
 run("Xvfb", ":77", "-screen", "0", "1600x1000x24", "-dpi", "96"); time.sleep(1)
 run("dbus-daemon", "--session", "--nofork", "--address", os.environ["DBUS_SESSION_BUS_ADDRESS"]); run("openbox"); run("picom", "--backend", "xrender")
 run("pulseaudio", "--exit-idle-time=-1", "-n", "-L", "module-null-sink sink_name=test", "-L", f"module-native-protocol-unix"); time.sleep(1)
@@ -28,6 +29,11 @@ kbd = UInput({e.EV_KEY: list(range(1, 200))}, name="Test keyboard"); A = lambda 
 pad = UInput({e.EV_KEY: [e.BTN_LEFT, e.BTN_TOUCH, e.BTN_TOOL_FINGER], e.EV_ABS: [(e.ABS_X, A(3250)), (e.ABS_Y, A(2000)), (e.ABS_MT_SLOT, A(4)), (e.ABS_MT_TRACKING_ID, A(65535)), (e.ABS_MT_POSITION_X, A(3250)), (e.ABS_MT_POSITION_Y, A(2000))]}, name="Test Touchpad", input_props=[e.INPUT_PROP_POINTER])
 run(helper, "--any-user", "--socket", SOCK); time.sleep(.4)
 
+def devices():
+    # One may go away between being listed and being opened.
+    for q in list_devices():
+        try: yield InputDevice(q)
+        except OSError: pass
 nid = 0
 def touch(x, y, new=False):
     global nid
@@ -61,12 +67,12 @@ sh(app, "--quit"); ok(wait(lambda: a.poll() is not None, 4) and a.returncode == 
 
 # An app that keeps talking: it must not be tied to PadDeck in any way.
 os.makedirs(home + "/.local/share/applications", exist_ok=True); open(home + "/talker.sh", "w").write(f"while echo hello; do date +%s%N > {home}/talker; sleep .1; done; echo broken > {home}/talker-broken\n")
-open(home + "/.local/share/applications/talker.desktop", "w").write(f"[Desktop Entry]\nType=Application\nName=Talker\nExec=/bin/sh {home}/talker.sh\n")
+open(home + "/.local/share/applications/talker.desktop", "w").write(f"[Desktop Entry]\nType=Application\nName=Notes\nExec=/bin/sh {home}/talker.sh\n")
 def talking(): f = home + "/talker"; return os.path.exists(f) and time.time() - os.path.getmtime(f) < .6
-settings(Language=lang, KeyTipShown=True, Buttons=[dict(Kind="OpenApp", Value="talker.desktop", Name="Talker"), dict(Kind="Snip"), dict(Kind="Desktop"), dict(Kind="PlayPause"), dict(Kind="Mute")])
+settings(Language=lang, KeyTipShown=True, Buttons=[dict(Kind="OpenApp", Value="talker.desktop", Name="Notes"), dict(Kind="Snip"), dict(Kind="Desktop"), dict(Kind="PlayPause"), dict(Kind="Mute")])
 sh("pactl", "set-sink-volume", "@DEFAULT_SINK@", "50%")
-a = run(app, "--background"); ok(wait(lambda: any(InputDevice(p).name == "PadDeck external keyboard" for p in list_devices())), "in the background it takes the keyboard"); time.sleep(1.2); ok(not window(), "and opens no window")
-v = next(InputDevice(p) for p in list_devices() if InputDevice(p).name == "PadDeck external keyboard"); v.grab()
+a = run(app, "--background"); ok(wait(lambda: any(d.name == "PadDeck external keyboard" for d in devices())), "in the background it takes the keyboard"); time.sleep(1.2); ok(not window(), "and opens no window")
+v = next(d for d in devices() if d.name == "PadDeck external keyboard"); v.grab()
 def keys(t=.2):
     o, end = [], time.time() + t
     while (l := end - time.time()) > 0:

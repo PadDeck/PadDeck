@@ -89,6 +89,8 @@ You need Windows 10 (2004) or later and a precision touchpad. Updates arrive by 
 
 ## Ubuntu (beta)
 
+<img src="docs/ubuntu.jpg" width="640" alt="PadDeck on Ubuntu: settings and panel">
+
 Hold **left Ctrl**, as on Windows. For Ubuntu 22.04 or newer with the standard GNOME desktop.
 
 1. Download **[paddeck_amd64.deb](https://github.com/PadDeck/PadDeck/releases/download/linux/paddeck_amd64.deb)** (Intel and AMD) or [paddeck_arm64.deb](https://github.com/PadDeck/PadDeck/releases/download/linux/paddeck_arm64.deb) (ARM).

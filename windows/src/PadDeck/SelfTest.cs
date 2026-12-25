@@ -92,7 +92,7 @@ static class SelfTest
         List<string> got = [];
         var box = new TextBox { AcceptsReturn = true };
         var w = new Window { Title = "target", Width = 420, Height = 200, Left = 20, Top = 20, Content = box, Topmost = true };
-        w.PreviewKeyDown += (_, e) => { if (!e.IsRepeat) got.Add("+" + (e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key)); };
+        w.PreviewKeyDown += (_, e) => { if (!e.IsRepeat || (e.Key is System.Windows.Input.Key.RightCtrl && !got.Contains("+RightCtrl"))) got.Add((e.IsRepeat ? "*" : "+") + (e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key)); };
         w.PreviewKeyUp += (_, e) => got.Add("-" + (e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key));
         w.Show(); w.Activate(); box.Focus();
         await Wait(400);
@@ -151,13 +151,13 @@ static class SelfTest
         Real(0x1B, true); Real(0x1B, false); await Wait(80); Check(got.Contains("+Escape") && got.Contains("-Escape"), "Esc works as usual afterwards");
 
         // With a separate mouse Ctrl+click and Ctrl+wheel must stay what they are everywhere.
-        foreach (uint flag in (uint[])[2, 0x800])
+        foreach (uint flag in (uint[])[0x800, 2, 0x800])
         {
             // The click of the round before may have landed on another window and taken the focus.
             w.Activate(); box.Focus(); await Wait(300); Check(w.IsActive, "test window has the focus again");
             got.Clear(); Trigger(true); await Wait(700); bool open = c.IsOpen;
-            Mouse(0, 0, flag, flag == 2 ? 0u : 120u); await Wait(200);
-            Check(open && !c.IsOpen && got.Contains("+RightCtrl"), $"mouse {(flag == 2 ? "click" : "wheel")} gives Ctrl back: opened {open}, still open {c.IsOpen}, " + string.Join(" ", got));
+            Mouse(0, 0, flag, flag == 2 ? 0u : 120u); await Wait(200); bool down = (GetAsyncKeyState(0xA3) & 0x8000) != 0;
+            Check(open && !c.IsOpen && down && got.Any(x => x is "+RightCtrl" or "*RightCtrl"), $"mouse {(flag == 2 ? "click" : "wheel")} gives Ctrl back: opened {open}, still open {c.IsOpen}, Ctrl down {down}, " + string.Join(" ", got));
             if (flag == 2) Mouse(0, 0, 4);
             Trigger(false); await Wait(300); Check((GetAsyncKeyState(0xA3) & 0x8000) == 0, "and Ctrl is not stuck");
         }
