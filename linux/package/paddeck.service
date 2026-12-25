@@ -6,7 +6,9 @@ Documentation=https://github.com/PadDeck/PadDeck
 ExecStart=/usr/lib/paddeck/paddeckd
 RuntimeDirectory=paddeck
 Restart=on-failure
-WatchdogSec=20
+WatchdogSec=10
+# Killed at once: a frozen service holds the keyboard.
+WatchdogSignal=SIGKILL
 NotifyAccess=main
 RestartSec=2
 

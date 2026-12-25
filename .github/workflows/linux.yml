@@ -77,7 +77,7 @@ jobs:
         run: |
           pid() { systemctl show -P MainPID paddeck; }
           sudo systemctl start paddeck; sleep 1; a=$(pid); sudo kill -KILL "$a"; sleep 5; b=$(pid); echo "killed: $a -> $b"; systemctl is-active paddeck; test "$a" != "$b"
-          sudo kill -STOP "$b"; sleep 45; c=$(pid); echo "frozen: $b -> $c"; systemctl is-active paddeck; test "$b" != "$c"
+          sudo kill -STOP "$b"; sleep 16; c=$(pid); echo "frozen: $b -> $c"; systemctl is-active paddeck; test "$b" != "$c"
           sudo systemctl disable --now paddeck; sudo apt-get install -y --reinstall ./deb/*.deb >/dev/null; test "$(systemctl is-enabled paddeck || true)" = disabled
           sudo apt-get purge -y paddeck >/dev/null; for f in /opt/paddeck /usr/lib/paddeck /usr/bin/paddeck /run/paddeck; do test ! -e $f; done; ! systemctl is-active paddeck
       - uses: actions/upload-artifact@v4
