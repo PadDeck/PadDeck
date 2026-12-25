@@ -119,15 +119,25 @@ final class Controller: ObservableObject {
         watchdog?.invalidate(); watchdog = nil
         Touchpad.shared.deactivate()
         Cursor.freeze(false)
-        hud.mapVisible = false; hud.finger = nil; hud.stroke = []
-        if case .buttons = hud.content { hud.content = .none }
-        let w = DispatchWorkItem { [weak self] in
-            guard let self, !self.isOpen else { return }
-            self.hud.content = .none
-            self.panel.orderOut(nil)
-        }
+        hud.finger = nil; hud.stroke = []
+        let wait = Self.linger(hud.content, age: Date().timeIntervalSince(hud.contentAt))
+        if wait > 0 { later(wait) { $0.fadeOut() } } else { fadeOut() }
+    }
+
+    static let fade = 0.13
+    /// Panel tugma qo'yib yuborilishi bilan yopiladi. Faqat hozirgina chiqqan natija o'qib olinguncha turadi.
+    static func linger(_ c: HUDContent, age: Double) -> Double {
+        guard case .message(_, _, let ok) = c else { return 0 }
+        return max(0, (ok ? 0.45 : 1.2) - max(0, age))
+    }
+    private func fadeOut() {
+        hud.mapVisible = false
+        later(Self.fade + 0.03) { $0.hud.content = .none; $0.panel.orderOut(nil) }
+    }
+    private func later(_ t: Double, _ f: @escaping (Controller) -> Void) {
+        let w = DispatchWorkItem { [weak self] in if let self, !self.isOpen { f(self) } }
         hideWork = w
-        DispatchQueue.main.asyncAfter(deadline: .now() + (hud.content == .none ? 0.2 : 0.8), execute: w)
+        DispatchQueue.main.asyncAfter(deadline: .now() + t, execute: w)
     }
 
     // MARK: Hodisalar

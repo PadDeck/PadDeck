@@ -267,8 +267,13 @@ enum SelfTest {
         check(rel("v1.2.0", "https://github.com/a/PadDeck.zip")?.version == "1.2.0", "reliz o'qiladi")
         check(rel("v1.2.0", "https://evil.com/PadDeck.zip") == nil && rel("beta", "https://github.com/a") == nil && rel("v2", "https://github.com/a", "\"draft\":true,") == nil, "begona yoki qoralama reliz rad etiladi")
         let day = 86_400.0, now = Date()
-        check(!DonateReminder.isDue(last: nil, now: now) && !DonateReminder.isDue(last: now - 29 * day, now: now), "donat oynasi 30 kundan oldin chiqmaydi")
-        check(DonateReminder.isDue(last: now - 30 * day, now: now) && DonateReminder.isDue(last: now + 9 * day, now: now), "30 kunda chiqadi, soat adashsa ham")
+        check(!DonateReminder.isDue(opens: 1, last: nil, now: now) && DonateReminder.isDue(opens: 2, last: nil, now: now), "donat oynasi birinchi ochilishda chiqmaydi, ikkinchisida chiqadi")
+        check(DonateReminder.nextCount(0, launchedBefore: false) == 1 && DonateReminder.nextCount(1, launchedBefore: true) == 2 && DonateReminder.nextCount(0, launchedBefore: true) == 2, "ochilishlar sanaladi")
+        check(!DonateReminder.isDue(opens: 99, last: now - 29 * day, now: now), "keyin 30 kundan oldin chiqmaydi")
+        check(DonateReminder.isDue(opens: 3, last: now - 30 * day, now: now) && DonateReminder.isDue(opens: 3, last: now + 9 * day, now: now), "30 kunda chiqadi, soat adashsa ham")
+        check(Controller.linger(.level(.volume, 0.5), age: 0) == 0 && Controller.linger(.seek(1), age: 0) == 0 && Controller.linger(.message(symbol: "", text: "", ok: true), age: 1) == 0, "panel amaldan keyin kutib turmaydi")
+        check(Controller.linger(.message(symbol: "", text: "", ok: true), age: 0.1) > 0.3 && Controller.linger(.message(symbol: "", text: "", ok: false), age: 0) > 1, "hozirgina chiqqan natija o'qib olinadi")
+        check(partial?.showInDock == true, "eski foydalanuvchida Dock belgisi yoqiq")
         let ch = DonateChoice()
         check(ch.amount == 10_000 && DonateChoice.amounts == [10_000, 100_000, 500_000], "donat summalari")
         ch.preset = nil; ch.custom = "25 000 so'm"; check(ch.amount == 25_000, "boshqa summa o'qiladi")
@@ -330,8 +335,14 @@ enum SelfTest {
         Touchpad.shared.feed(device: 1, touches: []); spin(0.15)
         check(box.keys.count == 4 && box.keys.allSatisfy { $0.0 == 124 && $0.1 & CGEventFlags.maskCommand.rawValue == 0 }, "→ tugmasi ⌘ siz yuborildi: \(box.keys)")
         check(c.isOpen, "o'z tugmamiz panelni yopmadi")
-        cmd(false); spin(0.15)
-        check(!c.isOpen, "qo'yib yuborilganda yopildi")
+        let v0 = Volume.get(), m0 = Volume.muted
+        for i in 0...10 { Touchpad.shared.feed(device: 1, touches: [Touch(id: 2, pos: Pt(0.97, 0.5 + 0.001 * Double(i)), isNew: i == 0)]); spin(0.008) }
+        Touchpad.shared.feed(device: 1, touches: []); spin(0.05)
+        let t0 = Date(); cmd(false)
+        while c.panel.isVisible, Date().timeIntervalSince(t0) < 2 { spin(0.01) }
+        let gone = Date().timeIntervalSince(t0)
+        if let v0 { Volume.set(v0) }; if let m0 { Volume.setMuted(m0) }
+        check(!c.isOpen && gone < 0.35, "ovozdan keyin qo'yib yuborilganda darhol yopildi: \(Int(gone * 1000)) ms")
         CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: where0.x, y: where0.y), mouseButton: .left)!.post(tap: .cghidEventTap)
         for _ in 0..<15 { cmd(true); spin(0.18); cmd(false); spin(0.04) }
         spin(1.2); check(!c.isOpen && !c.panel.isVisible && !c.tap.isActive, "15 marta tez ochib-yopishda osilib qolmadi")

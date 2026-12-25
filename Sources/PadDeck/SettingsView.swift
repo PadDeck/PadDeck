@@ -111,6 +111,7 @@ struct SettingsView: View {
                     .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
             }
             Toggle(T("Ekranda trackpad xaritasini ko‘rsatish", "Показывать карту трекпада на экране", "Show trackpad map on screen"), isOn: $c.settings.showMap)
+            Toggle(T("Dock’da ko‘rsatish", "Показывать в Dock", "Show in Dock"), isOn: $c.settings.showInDock)
             Toggle(T("Mac yonganda ochilsin", "Открывать при входе в систему", "Open at login"), isOn: Binding(get: { c.loginStatus == .enabled || c.loginStatus == .requiresApproval }, set: { c.setLogin($0) }))
             if c.loginStatus == .requiresApproval {
                 Text(T("Tizim sozlamalari → Kirish obyektlarida tasdiqlang.", "Подтвердите в Системных настройках → Объекты входа.", "Approve it in System Settings → Login Items.")).font(.callout).foregroundStyle(.orange)

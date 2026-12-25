@@ -64,7 +64,7 @@ final class Welcome: NSObject, NSWindowDelegate {
         window = nil
         Controller.shared.settings.save()
         UserDefaults.standard.set(true, forKey: Self.key)
-        NSApp.setActivationPolicy(.accessory)
+        Dock.update()
         let f = after; after = nil; f?()
     }
 }

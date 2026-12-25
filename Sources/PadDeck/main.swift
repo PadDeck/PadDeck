@@ -18,13 +18,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         let others = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "-").filter { $0 != .current }
         if let o = others.first { o.activate(); NSApp.terminate(nil); return }
 
+        // Belgilar ko'p bo'lsa, yangi belgi ekran kesigi (notch) ostida ko'rinmay qoladi: birinchi marta soatga yaqin qo'yiladi.
+        let place = "NSStatusItem Preferred Position PadDeck"
+        if UserDefaults.standard.object(forKey: place) == nil { UserDefaults.standard.set(300, forKey: place) }
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.autosaveName = "PadDeck"
         item.button?.image = NSImage(systemSymbolName: "rectangle.and.hand.point.up.left.fill", accessibilityDescription: "PadDeck")
         let m = NSMenu(); m.delegate = self; item.menu = m
         installMainMenu()
         Controller.shared.onLanguage = { [weak self] in self?.installMainMenu() }
         Controller.shared.start()
         Controller.shared.enableLoginByDefault()
+        Dock.update()
         DonateReminder.shared.start()
         Updater.shared.start()
         let d = UserDefaults.standard
@@ -33,7 +38,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         d.set(true, forKey: "launched")
     }
 
-    func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows: Bool) -> Bool { if !Welcome.shared.front() { showSettings() }; return false }
+    func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if !Welcome.shared.front() { showSettings(); DonateReminder.shared.opened(after: 1) }
+        return false
+    }
     func applicationWillTerminate(_ n: Notification) { Controller.shared.shutdown() }
 
     func menuNeedsUpdate(_ m: NSMenu) {
@@ -89,7 +97,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         w.setContentSize(CGSize(width: 820, height: 720))
         return w
     }
-    func windowWillClose(_ n: Notification) { NSApp.setActivationPolicy(.accessory) }
+    func windowWillClose(_ n: Notification) { Dock.update() }
+}
+
+/// Oyna ochiq paytda ilova doim Dock'da turadi, yopilganda sozlamaga qaraladi.
+enum Dock {
+    static func update() { NSApp.setActivationPolicy(Controller.shared.settings.showInDock ? .regular : .accessory) }
 }
 
 let app = NSApplication.shared

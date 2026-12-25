@@ -73,7 +73,8 @@ enum HUDContent: Equatable {
 
 final class HUDModel: ObservableObject {
     @Published var mapVisible = false
-    @Published var content = HUDContent.none
+    @Published var content = HUDContent.none { didSet { contentAt = Date() } }
+    private(set) var contentAt = Date.distantPast
     @Published var zone: Zone?
     @Published var finger: Pt?
     @Published var stroke: [Pt] = []
@@ -486,16 +487,15 @@ struct HUDView: View {
                 PadMapView(settings: model.settings, zone: model.zone, finger: model.finger, stroke: model.stroke, highlight: model.highlight,
                            content: model.content, levels: model.levels, animated: model.mapVisible)
                     .frame(width: 520)
-                    // Natija chiqqan bo'lsa, tugma qo'yib yuborilgach ham bir lahza ko'rinib turadi.
-                    .opacity(model.mapVisible || model.content != .none ? 1 : 0)
-                    .scaleEffect(model.mapVisible || model.content != .none ? 1 : 0.95, anchor: .bottom)
+                    .scaleEffect(model.mapVisible ? 1 : 0.95, anchor: .bottom)
             } else {
                 pill.frame(height: 74, alignment: .bottom)
             }
         }
         .padding(.bottom, 40)
         .frame(width: HUDPanel.size.width, height: HUDPanel.size.height)
-        .animation(.smooth(duration: 0.2), value: model.mapVisible)
+        .opacity(model.mapVisible ? 1 : 0)
+        .animation(.easeOut(duration: Controller.fade), value: model.mapVisible)
         .environment(\.colorScheme, .dark)
     }
 

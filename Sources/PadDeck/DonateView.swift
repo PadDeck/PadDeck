@@ -98,30 +98,38 @@ struct DonatePrompt: View {
 
 final class DonateReminder {
     static let shared = DonateReminder()
-    static let key = "donateAskedAt"
+    static let shownKey = "donateShownAt", opensKey = "openCount"
     static let interval: TimeInterval = 30 * 24 * 3600
     private var window: NSWindow?
 
-    /// Birinchi ochilishda so'ralmaydi: hisob o'sha kundan boshlanadi. Soat orqaga surilsa ham osilib qolmaydi.
-    static func isDue(last: Date?, now: Date) -> Bool {
-        guard let last else { return false }
+    /// Birinchi ochilishda so'ralmaydi, ikkinchisida bir marta, keyin 30 kunda bir. Soat orqaga surilsa ham osilib qolmaydi.
+    static func isDue(opens: Int, last: Date?, now: Date) -> Bool {
+        guard let last else { return opens >= 2 }
         return now.timeIntervalSince(last) >= interval || last > now.addingTimeInterval(24 * 3600)
     }
+    /// Hisob bo'lmagan eski versiyadan yangilanganlar ilovani kamida bir marta ochgan.
+    static func nextCount(_ saved: Int, launchedBefore: Bool) -> Int { max(saved, launchedBefore ? 1 : 0) + 1 }
 
     func start() {
-        let d = UserDefaults.standard
-        if d.object(forKey: Self.key) == nil { d.set(Date(), forKey: Self.key) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { self.check() }
+        opened(after: 5)
         // Ilova haftalab yopilmasligi mumkin, shuning uchun soatda bir marta ham qaraladi.
         let t = Timer(timeInterval: 3600, repeats: true) { _ in self.check() }
         t.tolerance = 600
         RunLoop.main.add(t, forMode: .common)
     }
 
+    /// Foydalanuvchi ilovani ochdi (ishga tushirdi yoki Dock/Spotlight orqali qayta ochdi).
+    func opened(after delay: Double) {
+        let d = UserDefaults.standard
+        d.set(Self.nextCount(d.integer(forKey: Self.opensKey), launchedBefore: d.bool(forKey: "launched")), forKey: Self.opensKey)
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { self.check() }
+    }
+
     private func check() {
         let c = Controller.shared, d = UserDefaults.standard
-        guard Donate.url != nil, c.trusted, !c.isOpen, window == nil, Self.isDue(last: d.object(forKey: Self.key) as? Date, now: Date()) else { return }
-        d.set(Date(), forKey: Self.key)
+        guard Donate.url != nil, c.trusted, !c.isOpen, window == nil, !Welcome.needed,
+              Self.isDue(opens: d.integer(forKey: Self.opensKey), last: d.object(forKey: Self.shownKey) as? Date, now: Date()) else { return }
+        d.set(Date(), forKey: Self.shownKey)
         show()
     }
 
