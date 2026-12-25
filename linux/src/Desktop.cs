@@ -20,7 +20,8 @@ static class Shell
             i.Environment["LC_ALL"] = "C";
             using var p = Process.Start(i)!;
             p.ErrorDataReceived += (_, _) => { }; p.BeginErrorReadLine();
-            var o = p.StandardOutput.ReadToEndAsync();
+            using var output = p.StandardOutput; // once asked for, Process no longer closes it itself
+            var o = output.ReadToEndAsync();
             if (!p.WaitForExit(3000)) { p.Kill(); return null; }
             return p.ExitCode == 0 ? o.Result : null;
         }
