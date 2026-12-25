@@ -1,22 +1,12 @@
 import AppKit
 import SwiftUI
-// Ilova belgisi: shisha trackpad, unda bitta harakatda chizilgan shakl, yonida suvli ustun (ovoz).
+// App icon: a white trackpad with one hand-drawn stroke and a hand-drawn open circle in the corner.
 // swift scripts/icon.swift <iconset papkasi>
 func h(_ v: UInt32) -> Color { Color(red: Double(v >> 16 & 255) / 255, green: Double(v >> 8 & 255) / 255, blue: Double(v & 255) / 255) }
 func rr(_ r: CGFloat) -> RoundedRectangle { RoundedRectangle(cornerRadius: r, style: .continuous) }
 func lg(_ c: [Color], _ a: UnitPoint = .top, _ b: UnitPoint = .bottom) -> LinearGradient { LinearGradient(colors: c, startPoint: a, endPoint: b) }
 extension View {
     func at(_ f: CGRect) -> some View { frame(width: f.width, height: f.height).position(x: f.midX, y: f.midY) }
-}
-struct Wave: Shape {
-    var v: CGFloat, ph: Double
-    func path(in r: CGRect) -> Path {
-        Path { p in
-            p.move(to: CGPoint(x: r.minX, y: r.maxY))
-            for i in 0...60 { let q = Double(i) / 60; p.addLine(to: CGPoint(x: r.minX + r.width * q, y: r.maxY - r.height * v + 15 * sin(q * 6 + ph))) }
-            p.addLine(to: CGPoint(x: r.maxX, y: r.maxY)); p.closeSubpath()
-        }
-    }
 }
 /// Ikki halqali chiziq. Egrilik silliq o'zgaradi: dum, halqa, yoy, halqa, dum (jami ikki aylanish).
 struct Curl: Shape {
@@ -39,36 +29,31 @@ struct Curl: Shape {
         return Path { $0.addLines(pts.map { CGPoint(x: r.midX + ($0.x - (x0 + x1) / 2) * k, y: r.midY + ($0.y - (y0 + y1) / 2) * k) }) }
     }
 }
-struct Logo: View {
-    /// Kichik o'lchamda shakllar yirikroq, chiziq qalinroq va shisha chetlari to'qroq: belgi har o'lchamda bir xil taniladi.
-    let small: Bool
-    let ink = h(0x1C3A78), water = [h(0xC79BFF), h(0x7B35E8)]
-    var pad: CGRect { small ? CGRect(x: 58, y: 142, width: 512, height: 540) : CGRect(x: 72, y: 167, width: 494, height: 490) }
-    var bar: CGRect { small ? CGRect(x: 602, y: 142, width: 164, height: 540) : CGRect(x: 598, y: 167, width: 154, height: 490) }
-    var barRadius: CGFloat { bar.width / 2 }
-
-    func glass(_ r: CGFloat, _ f: CGRect) -> some View {
-        rr(r).fill(.white.opacity(0.62)).shadow(color: ink.opacity(0.30), radius: 26, y: 18)
-            .overlay(rr(r).fill(lg([.white.opacity(small ? 0.4 : 0.9), .white.opacity(0)], .top, .center)))
-            .overlay(rr(r).strokeBorder(lg([.white, .white.opacity(0.35), .white.opacity(0.9)], .topLeading, .bottomTrailing), lineWidth: small ? 0 : 5))
-            .background(rr(r).inset(by: small ? -8 : -3).fill(ink.opacity(small ? 0.34 : 0.16)))
-            .at(f)
+/// A slightly uneven circle whose ends don't meet, as if drawn in one motion.
+struct OpenCircle: Shape {
+    func path(in r: CGRect) -> Path {
+        Path { p in
+            p.addLines((0...240).map { i in
+                let a = (-52 + 318 * Double(i) / 240) * .pi / 180
+                let k = (1 + 0.045 * sin(2 * a + 0.6) + 0.025 * sin(3 * a + 1.9)) * r.width / 2
+                return CGPoint(x: r.midX + k * cos(a) * 1.02, y: r.midY + k * sin(a) * 0.98)
+            })
+        }
     }
+}
+struct Logo: View {
+    /// Strokes are thicker at small sizes so the icon stays recognisable.
+    let small: Bool
+    func pen(_ w: CGFloat) -> StrokeStyle { StrokeStyle(lineWidth: small ? w + 10 : w, lineCap: .round, lineJoin: .round) }
+
     var body: some View {
         ZStack {
             rr(186).fill(lg([.white, h(0xE6EAF6)])).frame(width: 824, height: 824).shadow(color: .black.opacity(0.28), radius: 20, y: 12)
             ZStack {
-                glass(124, pad)
-                Curl().stroke(lg([h(0xFF9F0A), h(0xFF375F), h(0xBF5AF2)], .bottomLeading, .topTrailing), style: StrokeStyle(lineWidth: small ? 58 : 43, lineCap: .round, lineJoin: .round))
-                    .at(pad.insetBy(dx: small ? 58 : 66, dy: 50))
-                glass(barRadius, bar)
-                ZStack {
-                    ink.opacity(0.10)
-                    Wave(v: 0.595, ph: 5.4).fill(water[0].opacity(0.45))
-                    Wave(v: 0.56, ph: 2.6).fill(lg(water, UnitPoint(x: 0.5, y: 0.4), .bottom))
-                    if !small { Capsule().fill(lg([.white.opacity(0.75), .white.opacity(0.1)])).frame(width: 16, height: 310).offset(x: -43, y: -12).blur(radius: 3) }
-                }.clipShape(rr(barRadius)).at(bar)
-                if !small { rr(barRadius).strokeBorder(.white.opacity(0.85), lineWidth: 5).at(bar) }
+                Curl().stroke(lg([h(0xFF9F0A), h(0xFF375F), h(0xBF5AF2)], .bottomLeading, .topTrailing), style: pen(58))
+                    .at(CGRect(x: 92, y: 96, width: 610, height: 560))
+                OpenCircle().stroke(lg([h(0xC79BFF), h(0x7B35E8)], .topLeading, .bottomTrailing), style: pen(48))
+                    .at(CGRect(x: 517, y: 515, width: 190, height: 190))
             }.frame(width: 824, height: 824).clipShape(rr(186))
             rr(186).strokeBorder(lg([.white, .white.opacity(0.2)]), lineWidth: 4).frame(width: 824, height: 824)
         }.frame(width: 1024, height: 1024)
