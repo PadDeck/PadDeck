@@ -4,11 +4,12 @@
 
 # PadDeck
 
-**Turn your MacBook trackpad into a control panel**
+**Turn your laptop’s touchpad into a control panel, on Mac and Windows**
 
 Hold one key: volume, brightness, video and your apps are under your finger.<br>Let go, and it’s a normal trackpad again.
 
 [![Download](https://img.shields.io/badge/⬇_Download-PadDeck_for_Mac-2F6BFF?style=for-the-badge)](https://github.com/PadDeck/PadDeck/releases/latest/download/PadDeck.zip)
+[![Download for Windows](https://img.shields.io/badge/⬇_Download-PadDeck_for_Windows-0078D4?style=for-the-badge)](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup.exe)
 
 [![Version](https://img.shields.io/github/v/release/PadDeck/PadDeck?label=version&color=5EE2CE)](https://github.com/PadDeck/PadDeck/releases/latest)
 ![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black)
@@ -72,6 +73,18 @@ Then ask the user to turn **PadDeck** on in **System Settings → Privacy & Secu
 PadDeck checks for a new version by itself and installs it while your Mac is idle. To check now, click the PadDeck logo at the bottom left of the settings. You can turn this off in **Settings → General**.
 
 Occasionally a version is **required**, for example to fix a serious bug. It installs right away, even with automatic updates off. A copy built from source stops until you replace it with the official version, which takes one click.
+
+## Windows
+
+Hold **right Ctrl** instead of ⌘. It works the same way, with seven designs made for Windows.
+
+1. Download **[PadDeck-Setup.exe](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup.exe)** and open it ([ARM laptops](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup-arm64.exe)). No administrator rights needed.
+2. If Windows says “Windows protected your PC”, choose **More info → Run anyway**. The app isn’t signed with a paid certificate.
+3. Choose your language and hold right Ctrl.
+
+Prefer not to install? [The portable version](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-portable-x64.zip) runs straight from its folder.
+
+You need Windows 10 (2004) or later and a precision touchpad. Updates arrive by themselves, as on the Mac. More in [windows/README.md](windows/README.md).
 
 ## Privacy
 

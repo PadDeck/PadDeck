@@ -73,6 +73,18 @@ PadDeck yangi versiyani o‘zi tekshiradi va Mac bo‘sh turganda o‘rnatadi. H
 
 Ba’zan versiya **majburiy** bo‘ladi, masalan, jiddiy xato tuzatilganda. U avtomatik yangilash o‘chiq bo‘lsa ham darhol o‘rnatiladi. Koddan yig‘ilgan nusxa esa rasmiy versiyaga almashtirilmaguncha to‘xtab turadi, buning uchun bitta tugmani bosish kifoya.
 
+## Windows
+
+⌘ o‘rniga **o‘ng Ctrl** bosib turiladi. Qolgani bir xil, Windows uchun alohida 7 ta dizayn bor.
+
+1. **[PadDeck-Setup.exe](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup.exe)** ni yuklab oling va oching ([ARM noutbuklar uchun](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup-arm64.exe)). Administrator huquqi kerak emas.
+2. “Windows protected your PC” oynasi chiqsa, **More info → Run anyway** ni bosing. Ilova pullik sertifikat bilan imzolanmagan.
+3. Tilni tanlang va o‘ng Ctrl ni bosib turing.
+
+O‘rnatishni xohlamasangiz, [o‘rnatilmaydigan variant](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-portable-x64.zip) ham bor: papkadan to‘g‘ridan-to‘g‘ri ochiladi.
+
+Windows 10 (2004) yoki yangirog‘i va precision touchpad kerak. Yangilanishlar Mac’dagidek o‘zi keladi. Batafsil: [windows/README.md](windows/README.md).
+
 ## Maxfiylik
 
 Universal kirish ruxsati tanlangan tugma bosilganini bilish va kursorni to‘xtatib turish uchun kerak. PadDeck yozganlaringizni saqlamaydi va hech qayerga yubormaydi. Internetga faqat GitHub’dan yangi versiyani tekshirish va yuklash uchun chiqadi.
