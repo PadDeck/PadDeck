@@ -51,7 +51,7 @@ static struct dev devs[MAX_DEV];
 static int ndev, client = -1, vkbd = -1;
 static bool any_user, enabled, watching, down[KEY_CNT], phys[KEY_CNT];
 static long long ready_at, pressed_at;
-static int trigger = KEY_RIGHTCTRL;
+static int trigger = KEY_LEFTCTRL, moved;
 static enum { IDLE, PENDING, ACTIVE, CANCELLED, PASSING } state;
 static bool escape_eaten;
 static char inbuf[512]; static size_t inlen;
@@ -183,7 +183,7 @@ static void on_key(int code, bool dn)
         {
             if (state != IDLE) return;
             if (!enabled || others_held()) { state = PASSING; emit(code, 1); return; }
-            state = PENDING; pressed_at = now_ms();
+            state = PENDING; pressed_at = now_ms(); moved = 0;
             return;
         }
         if (state == PENDING) { emit(code, 1); emit(code, 0); }
@@ -196,7 +196,9 @@ static void on_key(int code, bool dn)
     if (dn && state != IDLE && state != PASSING) { emit(trigger, 1); set_state(PASSING); }
     emit(code, dn);
 }
-static void on_click(void) { if (state == PENDING) { emit(trigger, 1); state = PASSING; } }
+// Ctrl+click, and with a separate mouse also Ctrl+wheel, must stay what they are. A mouse is not held back, so its first
+// real movement already hands the key over: the click that follows then finds Ctrl pressed.
+static void hand_over(void) { if (state == PENDING || state == ACTIVE) { emit(trigger, 1); set_state(PASSING); } }
 
 // Fixed combinations only, so the app cannot type through this service.
 static void press(const char *name)
@@ -343,7 +345,9 @@ static bool read_dev(int i)
                 continue;
             }
             if (d->kind == KEYBOARD) { if (d->grabbed && t == EV_KEY && v != 2) on_key(c, v); continue; }
-            if (t == EV_KEY && v == 1 && (c == BTN_LEFT || c == BTN_RIGHT || c == BTN_MIDDLE)) on_click();
+            bool click = t == EV_KEY && v == 1 && (c == BTN_LEFT || c == BTN_RIGHT || c == BTN_MIDDLE);
+            if (d->kind == MOUSE && t == EV_REL) { moved += abs(v) * (c == REL_X || c == REL_Y ? 1 : 100); if (moved > 12) hand_over(); }
+            if (click && (d->kind == MOUSE || state == PENDING)) hand_over();
             if (d->kind != PAD) continue;
             if (t == EV_ABS && c == ABS_MT_SLOT) d->cur = v;
             else if (t == EV_ABS && d->cur >= 0 && d->cur < d->slots)

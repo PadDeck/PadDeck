@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+    modprobe uinput 2>/dev/null || true
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload || true
+        systemctl enable paddeck.service >/dev/null 2>&1 || true
+        systemctl restart paddeck.service || true
+    else
+        systemctl enable paddeck.service >/dev/null 2>&1 || true
+    fi
+fi

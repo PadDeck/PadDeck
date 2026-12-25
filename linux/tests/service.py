@@ -14,6 +14,7 @@ A = lambda mx, res=0: AbsInfo(0, 0, mx, 0, 0, res)
 pad = UInput({e.EV_KEY: [e.BTN_LEFT, e.BTN_TOUCH, e.BTN_TOOL_FINGER, e.BTN_TOOL_DOUBLETAP],
               e.EV_ABS: [(e.ABS_X, A(3000, 30)), (e.ABS_Y, A(2000, 30)), (e.ABS_MT_SLOT, A(4)), (e.ABS_MT_TRACKING_ID, A(65535)),
                          (e.ABS_MT_POSITION_X, A(3000, 30)), (e.ABS_MT_POSITION_Y, A(2000, 30))]}, name="Test Touchpad", input_props=[e.INPUT_PROP_POINTER])
+mouse = UInput({e.EV_KEY: [e.BTN_LEFT, e.BTN_RIGHT], e.EV_REL: [e.REL_X, e.REL_Y, e.REL_WHEEL]}, name="Test Mouse")
 time.sleep(.3)
 srv = subprocess.Popen([sys.argv[1], "--any-user", "--socket", SOCK])
 time.sleep(.3)
@@ -37,7 +38,7 @@ def drain(d, t=.15):
             try: o += [(x.type, x.code, x.value) for x in d.read()]
             except BlockingIOError: pass
     return o
-keys = lambda d, t=.15: [(e.KEY[c] if isinstance(e.KEY[c], str) else e.KEY[c][0], v) for ty, c, v in drain(d, t) if ty == e.EV_KEY]
+keys = lambda d, t=.15: [(e.KEY[c] if isinstance(e.KEY[c], str) else e.KEY[c][0], v) for ty, c, v in drain(d, t) if ty == e.EV_KEY and v != 2]
 def key(c, v): kbd.write(e.EV_KEY, c, v); kbd.syn()
 nid = 100
 def finger(x=None, y=None, new=False, up=False, slot=0):
@@ -98,6 +99,12 @@ drain(desk_p); key(RC, 0); a.read(.1); finger(up=True); drain(desk_p); finger(90
 
 key(RC, 1); a.read(.25); key(e.KEY_ESC, 1); key(e.KEY_ESC, 0); ok(a.read(.1) == ["close"] and keys(v) == [], "Esc cancels and is not passed on"); key(RC, 0); ok(keys(v) == [], "nothing after that")
 key(RC, 1); a.read(.25); key(C, 1); key(C, 0); key(RC, 0); ok(keys(v) == [("KEY_RIGHTCTRL", 1), ("KEY_C", 1), ("KEY_C", 0), ("KEY_RIGHTCTRL", 0)], "a slow Ctrl+C still works"); ok(a.read(.1) == ["close"], "and closes the panel")
+def move(c, n): mouse.write(e.EV_REL, c, n); mouse.syn(); time.sleep(.02)
+key(RC, 1); a.read(.25); move(e.REL_X, 3); ok(a.read(.1) == [] and keys(v) == [], "a nudge of the mouse changes nothing")
+for _ in range(6): move(e.REL_X, 5)
+q = (a.read(.1), keys(v)); ok(q == (["close"], [("KEY_RIGHTCTRL", 1)]), f"a mouse in use gets its Ctrl back {q}"); key(RC, 0); ok(keys(v) == [("KEY_RIGHTCTRL", 0)], "until the key is let go")
+key(RC, 1); a.read(.25); move(e.REL_WHEEL, 1); q = (a.read(.1), keys(v)); ok(q == (["close"], [("KEY_RIGHTCTRL", 1)]), f"Ctrl+wheel zooms {q}"); key(RC, 0); drain(v)
+key(RC, 1); a.read(.25); mouse.write(e.EV_KEY, e.BTN_LEFT, 1); mouse.syn(); ok(a.read(.1) == ["close"] and keys(v) == [("KEY_RIGHTCTRL", 1)], "Ctrl+click"); mouse.write(e.EV_KEY, e.BTN_LEFT, 0); mouse.syn(); key(RC, 0); drain(v)
 v.write(e.EV_LED, e.LED_CAPSL, 1); time.sleep(.1); ok(e.LED_CAPSL in InputDevice(kbd.device.path).leds(), "the Caps Lock light works")
 
 a.send(f"on {e.KEY_CAPSLOCK}"); time.sleep(.1); key(RC, 1); time.sleep(.25); key(RC, 0); ok("open" not in a.read(.1), "another key can be chosen"); drain(v)
