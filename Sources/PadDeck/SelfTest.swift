@@ -23,6 +23,7 @@ enum SelfTest {
             if CommandLine.arguments.contains("--e2e") { endToEnd() }
             else if let i = CommandLine.arguments.firstIndex(of: "--install-zip"), CommandLine.arguments.count > i + 2 { installZip(CommandLine.arguments[i + 1], CommandLine.arguments[i + 2]) }
             else if let i = CommandLine.arguments.firstIndex(of: "--update-flow"), CommandLine.arguments.count > i + 1 { updateFlow(CommandLine.arguments[i + 1]) }
+            else if CommandLine.arguments.contains("--key-tip") { Controller.shared.persists = false; Controller.shared.settings = Settings(); keyTip(outDir) }
             else if CommandLine.arguments.contains("--shots") { shots(outDir) }
             else { body(outDir) }
             print(fails == 0 ? "SELFTEST O'TDI" : "SELFTEST: \(fails) XATO"); exit(fails == 0 ? 0 : 1)
@@ -98,6 +99,36 @@ enum SelfTest {
         triggerKeys()
         settingsLogic()
         versionPopover(dir)
+        keyTip(dir)
+    }
+
+    /// Birinchi ochilishdagi ko'rsatma: faqat tugma qatori bosiladi, tanlangach yopiladi.
+    private static func keyTip(_ dir: String?) {
+        let c = Controller.shared, tip = KeyTip.shared, old = c.settings
+        for l in [Lang.uz, .en, .ru, .de, .ar] {
+            c.settings.lang = l; Lang.current = l
+            let w = AppDelegate.makeWindow(); w.orderFrontRegardless(); spin(0.7)
+            check(!tip.on, "ko'rsatma so'ralmasa chiqmaydi")
+            tip.on = true; spin(0.5)
+            let size = w.contentView!.bounds.size
+            check(tip.row.height > 10 && tip.row.minX > (l.rightToLeft ? 0 : 200) && tip.row.maxX < size.width - (l.rightToLeft ? 200 : 0) && tip.row.maxY + 150 < size.height, "ko'rsatma qatorni topdi \(l.rawValue): \(tip.row)")
+            capture(w, dir, "korsatma-\(l.rawValue)")
+            if l == .uz {
+                // Kulrang joydagi bosish sozlamani o'zgartirmaydi.
+                let before = c.settings
+                func click(_ p: CGPoint) {
+                    for t in [NSEvent.EventType.leftMouseDown, .leftMouseUp] { NSApp.postEvent(NSEvent.mouseEvent(with: t, location: CGPoint(x: p.x, y: size.height - p.y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!, atStart: false) }
+                    let until = Date() + 0.6
+                    while Date() < until { if let e = NSApp.nextEvent(matching: .any, until: Date() + 0.05, inMode: .default, dequeue: true) { NSApp.sendEvent(e) } }
+                }
+                click(CGPoint(x: tip.row.maxX - 12, y: tip.row.minY - 30))
+                check(c.settings == before && tip.on, "kulrang joy bosilmaydi")
+                c.settings.trigger = old.trigger == .rightOption ? .rightCommand : .rightOption; spin(0.5)
+                check(!tip.on, "tugma tanlangach ko'rsatma yopiladi")
+            }
+            tip.on = false; w.orderOut(nil)
+        }
+        c.settings = old; Lang.current = old.lang
     }
 
     /// Chap pastdagi logo bosilganda yonidan versiya oynasi ochiladi.

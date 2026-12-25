@@ -44,6 +44,9 @@ struct SettingsView: View {
         }
         .id(c.settings.lang) // til almashsa, hamma yozuv qayta chiziladi
         .environment(\.layoutDirection, c.settings.lang.rightToLeft ? .rightToLeft : .leftToRight)
+        .overlay { KeyTipOverlay(tip: .shared) }
+        .onChange(of: c.settings.trigger) { KeyTip.shared.finish() }
+        .onChange(of: c.trusted) { KeyTip.shared.startIfNew() }
         .frame(minWidth: 780, minHeight: 620)
     }
 
@@ -106,6 +109,7 @@ struct SettingsView: View {
             Picker(T("Til", "Язык", "Language"), selection: $c.settings.lang) { ForEach(Lang.allCases) { Text($0.title).tag($0) } }
             Toggle(T("PadDeck yoqilgan", "PadDeck включён", "PadDeck enabled"), isOn: $c.settings.enabled)
             Picker(T("Bosib turiladigan tugma", "Клавиша удержания", "Key to hold"), selection: $c.settings.trigger) { ForEach(TriggerKey.allCases) { Text($0.title).tag($0) } }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { KeyTip.shared.row = $0 }
             if c.settings.trigger.isLeft {
                 Text(leftWarning)
                     .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)

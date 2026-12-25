@@ -4,6 +4,8 @@ enum Translations {
     static let table: [Lang: [String: String]] = [.tr: tr, .kk: kk, .es: es, .de: de, .fr: fr, .pt: pt, .it: it, .zh: zh, .ja: ja, .ko: ko, .ar: ar, .hi: hi]
 
     private static let tr: [String: String] = [
+        "Choose which key to hold to open the panel": "Paneli açmak için hangi tuşu basılı tutacağınızı seçin",
+        "Got it": "Anladım",
         "Version {0}": "Sürüm {0}",
         "What’s new": "Yenilikler",
         "Update automatically": "Otomatik güncelle",
@@ -180,6 +182,8 @@ enum Translations {
     ]
 
     private static let kk: [String: String] = [
+        "Choose which key to hold to open the panel": "Панель қай пернені басып тұрғанда ашылатынын таңдаңыз",
+        "Got it": "Түсінікті",
         "Version {0}": "{0} нұсқасы",
         "What’s new": "Не жаңалық бар",
         "Update automatically": "Автоматты түрде жаңарту",
@@ -356,6 +360,8 @@ enum Translations {
     ]
 
     private static let es: [String: String] = [
+        "Choose which key to hold to open the panel": "Elige qué tecla mantener pulsada para abrir el panel",
+        "Got it": "Entendido",
         "Version {0}": "Versión {0}",
         "What’s new": "Novedades",
         "Update automatically": "Actualizar automáticamente",
@@ -532,6 +538,8 @@ enum Translations {
     ]
 
     private static let de: [String: String] = [
+        "Choose which key to hold to open the panel": "Wähle, welche Taste du zum Öffnen des Panels gedrückt hältst",
+        "Got it": "Verstanden",
         "Version {0}": "Version {0}",
         "What’s new": "Neuheiten",
         "Update automatically": "Automatisch aktualisieren",
@@ -708,6 +716,8 @@ enum Translations {
     ]
 
     private static let fr: [String: String] = [
+        "Choose which key to hold to open the panel": "Choisissez la touche à maintenir pour ouvrir le panneau",
+        "Got it": "Compris",
         "Version {0}": "Version {0}",
         "What’s new": "Nouveautés",
         "Update automatically": "Mettre à jour automatiquement",
@@ -884,6 +894,8 @@ enum Translations {
     ]
 
     private static let pt: [String: String] = [
+        "Choose which key to hold to open the panel": "Escolha qual tecla segurar para abrir o painel",
+        "Got it": "Entendi",
         "Version {0}": "Versão {0}",
         "What’s new": "Novidades",
         "Update automatically": "Atualizar automaticamente",
@@ -1060,6 +1072,8 @@ enum Translations {
     ]
 
     private static let it: [String: String] = [
+        "Choose which key to hold to open the panel": "Scegli quale tasto tenere premuto per aprire il pannello",
+        "Got it": "Ho capito",
         "Version {0}": "Versione {0}",
         "What’s new": "Novità",
         "Update automatically": "Aggiorna automaticamente",
@@ -1236,6 +1250,8 @@ enum Translations {
     ]
 
     private static let zh: [String: String] = [
+        "Choose which key to hold to open the panel": "选择按住哪个键来打开面板",
+        "Got it": "知道了",
         "Version {0}": "版本 {0}",
         "What’s new": "新功能",
         "Update automatically": "自动更新",
@@ -1412,6 +1428,8 @@ enum Translations {
     ]
 
     private static let ja: [String: String] = [
+        "Choose which key to hold to open the panel": "長押しでパネルを開くキーを選んでください",
+        "Got it": "OK",
         "Version {0}": "バージョン {0}",
         "What’s new": "新機能",
         "Update automatically": "自動でアップデート",
@@ -1588,6 +1606,8 @@ enum Translations {
     ]
 
     private static let ko: [String: String] = [
+        "Choose which key to hold to open the panel": "패널을 열 때 길게 누를 키를 선택하세요",
+        "Got it": "확인",
         "Version {0}": "버전 {0}",
         "What’s new": "새로운 기능",
         "Update automatically": "자동 업데이트",
@@ -1764,6 +1784,8 @@ enum Translations {
     ]
 
     private static let ar: [String: String] = [
+        "Choose which key to hold to open the panel": "اختر المفتاح الذي تضغط عليه مطولًا لفتح اللوحة",
+        "Got it": "حسنًا",
         "Version {0}": "الإصدار {0}",
         "What’s new": "ما الجديد",
         "Update automatically": "التحديث تلقائيًا",
@@ -1940,6 +1962,8 @@ enum Translations {
     ]
 
     private static let hi: [String: String] = [
+        "Choose which key to hold to open the panel": "पैनल खोलने के लिए कौन-सी कुंजी दबाए रखनी है, चुनें",
+        "Got it": "समझ गया",
         "Version {0}": "संस्करण {0}",
         "What’s new": "नया क्या है",
         "Update automatically": "अपने आप अपडेट करें",
