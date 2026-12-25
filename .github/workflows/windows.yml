@@ -1,0 +1,156 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+    paths: ['windows/**', '.github/workflows/windows.yml']
+  pull_request:
+    paths: ['windows/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: windows
+    env:
+      DOTNET_NOLOGO: 1
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Core tests
+        run: dotnet run --project src/Check -c Release
+      - name: Native structures against the Windows headers
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          cl /nologo /std:c++17 /c tests\layout.cpp /Fo%TEMP%\layout.obj
+      - name: Publish
+        run: |
+          dotnet publish src/PadDeck -c Release -r win-x64 -p:Official=true -o out/x64
+          if ($LASTEXITCODE) { exit 1 }
+          dotnet publish src/PadDeck -c Release -r win-arm64 -p:Official=true -o out/arm64
+          if ($LASTEXITCODE) { exit 1 }
+          # A pretend future version for the update test.
+          dotnet publish src/PadDeck -c Release -r win-x64 -p:Official=true -p:Version=9.9.9 -o out/next
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem out -Recurse -File | Format-Table FullName, Length
+      - name: Self-test on the real desktop
+        run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "resolution stays: $_" }
+          $p = Start-Process out/x64/PadDeck.exe -ArgumentList '--selftest', "$pwd\out\selftest" -PassThru
+          if (-not $p.WaitForExit(240000)) { $p.Kill(); "timed out" }
+          Get-Content out/selftest/report.txt -Encoding utf8
+          if ($p.ExitCode -ne 0) { exit 1 }
+      - name: Installer
+        id: setup
+        if: ${{ !cancelled() }}
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          $v = (Get-Content VERSION).Trim()
+          foreach ($a in 'x64', 'arm64') { & $iscc /Q "/DArch=$a" "/DPadVer=$v" installer\PadDeck.iss; if ($LASTEXITCODE) { exit 1 } }
+          foreach ($a in 'x64', 'arm64') { Copy-Item out/$a/PadDeck.exe "out/PadDeck-$v-$a.exe" }
+          Compress-Archive out/x64/PadDeck.exe out/PadDeck-portable-x64.zip
+          Get-ChildItem out -File | Format-Table Name, Length
+      - name: Install, start, update, uninstall
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: |
+          $app = "$env:LOCALAPPDATA\Programs\PadDeck\PadDeck.exe"
+          $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          function Need($ok, $what) { if ($ok) { "ok   $what" } else { "FAIL $what"; exit 1 } }
+          # Watches until the new version runs alone, and says when each thing happened.
+          function Settle($exe, $limit) {
+            $t0 = Get-Date; $last = ''
+            while (((Get-Date) - $t0).TotalSeconds -lt $limit) {
+              $p = @(Get-Process PadDeck -ErrorAction SilentlyContinue)
+              $now = "$($p.Id -join '+') helper=$(Test-Path ($exe -replace "PadDeck.exe$", "PadDeck-update.exe")) new=$(Test-Path "$exe.new")"
+              if ($now -ne $last) { Write-Host ("  {0,5:n1}s {1}" -f ((Get-Date) - $t0).TotalSeconds, $now); $last = $now }
+              if ($p.Count -eq 1 -and (Get-Item $exe -ErrorAction SilentlyContinue).VersionInfo.ProductVersion -like '9.9.9*' -and -not (Test-Path ($exe -replace 'PadDeck.exe$', 'PadDeck-update.exe'))) { Start-Sleep 2; return }
+              Start-Sleep -Milliseconds 300
+            }
+          }
+          function Alive { @(Get-Process PadDeck -ErrorAction SilentlyContinue).Count }
+          New-Item -Force -ItemType Directory "$env:APPDATA\PadDeck" | Out-Null
+          '{"Language":"En"}' | Set-Content "$env:APPDATA\PadDeck\settings.json"
+          Start-Process out/PadDeck-Setup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
+          Need (Test-Path $app) 'installed for this user'
+          Start-Process $app -ArgumentList '--background'; Start-Sleep 6
+          Need ((Alive) -eq 1) 'runs'
+          Need ((Get-ItemProperty $run).PadDeck -like '*--background') 'starts with Windows'
+          Start-Process $app; Start-Sleep 3
+          Need ((Alive) -eq 1) 'second start does not make a second copy'
+          Start-Process out/PadDeck-Setup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
+          Need ((Alive) -eq 0) 'update closes the running copy'
+          Start-Process $app -ArgumentList '--background'; Start-Sleep 5
+          Need ((Alive) -eq 1) 'runs after the update'
+          Start-Process $app -ArgumentList '--quit' -Wait; Start-Sleep 2
+          Start-Process $app -ArgumentList '--background', '--update-test', "`"$pwd\out\next\PadDeck.exe`"", 'idle'; Settle $app 45
+          Need ((Get-Item $app).VersionInfo.ProductVersion -like '9.9.9*') 'the installed copy updates itself'
+          Need ((Alive) -eq 1 -and (Get-ChildItem (Split-Path $app) PadDeck*).Count -eq 1) 'one copy runs, nothing is left behind'
+          $k = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6E0B2B0C-6B7B-4D7C-9C35-0B1B8B0C7D11}_is1'
+          Need ($k.DisplayVersion -eq '9.9.9') 'Windows shows the new version'
+          Need (-not (Test-Path "$env:APPDATA\PadDeck\errors.log")) 'no errors logged'
+          Start-Process "$env:LOCALAPPDATA\Programs\PadDeck\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait; Start-Sleep 3
+          Need ((Alive) -eq 0) 'uninstall closes it'
+          Need (-not (Test-Path $app)) 'files are gone'
+          Need (-not (Get-ItemProperty $run).PadDeck) 'startup entry is gone'
+      - name: Updates of a portable copy
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: |
+          # Watches until the new version runs alone, and says when each thing happened.
+          function Settle($exe, $limit) {
+            $t0 = Get-Date; $last = ''
+            while (((Get-Date) - $t0).TotalSeconds -lt $limit) {
+              $p = @(Get-Process PadDeck -ErrorAction SilentlyContinue)
+              $now = "$($p.Id -join '+') helper=$(Test-Path ($exe -replace "PadDeck.exe$", "PadDeck-update.exe")) new=$(Test-Path "$exe.new")"
+              if ($now -ne $last) { Write-Host ("  {0,5:n1}s {1}" -f ((Get-Date) - $t0).TotalSeconds, $now); $last = $now }
+              if ($p.Count -eq 1 -and (Get-Item $exe -ErrorAction SilentlyContinue).VersionInfo.ProductVersion -like '9.9.9*' -and -not (Test-Path ($exe -replace 'PadDeck.exe$', 'PadDeck-update.exe'))) { Start-Sleep 2; return }
+              Start-Sleep -Milliseconds 300
+            }
+          }
+          $bad = 0
+          Get-Process PadDeck -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
+          New-Item -Force -ItemType Directory "$env:APPDATA\PadDeck" | Out-Null
+          '{"Language":"En"}' | Set-Content "$env:APPDATA\PadDeck\settings.json"
+          foreach ($t in @('idle', 'new', 0), @('required', 'new', 0), @('busy', 'same', 0), @('damaged', 'same', 0), @('forged', 'same', 0), @('idle-source', 'same', 0), @('required-source', 'same', 1), @('required-stuck', 'same', 1), @('locked', 'same', 1)) {
+            $name, $want, $window = $t
+            $d = "$env:TEMP\pad-$name"; New-Item -Force -ItemType Directory $d | Out-Null; Copy-Item out/x64/PadDeck.exe $d
+            if ($name -eq 'locked') { icacls $d /deny "${env:USERNAME}:(OI)(CI)(WD,AD,DE,DC)" | Out-Null }
+            $mode = if ($name -eq 'locked') { 'required' } else { $name }
+            Start-Process "$d\PadDeck.exe" -ArgumentList '--background', '--update-test', "`"$pwd\out\next\PadDeck.exe`"", $mode
+            if ($want -eq 'new') { Settle "$d\PadDeck.exe" 45 } else { Start-Sleep 10 }
+            $p = @(Get-Process PadDeck -ErrorAction SilentlyContinue)
+            $v = (Get-Item "$d\PadDeck.exe").VersionInfo.ProductVersion
+            $ok = $p.Count -eq 1 -and ($v -like '9.9.9*') -eq ($want -eq 'new') -and (Get-ChildItem $d).Count -eq 1 -and ($p[0].MainWindowHandle -ne 0) -eq [bool]$window
+            "$(if ($ok) { 'ok  ' } else { $bad++; 'FAIL' }) $name -> $v, running $($p.Count), window $($p[0].MainWindowHandle -ne 0), files $((Get-ChildItem $d).Name -join ' ')"
+            Start-Process "$d\PadDeck.exe" -ArgumentList '--quit' -Wait; Start-Sleep 2
+            Get-Process PadDeck -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+          if (Test-Path "$env:APPDATA\PadDeck\errors.log") { Get-Content "$env:APPDATA\PadDeck\errors.log"; $bad++ }
+          if ($bad) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selftest
+          path: windows/out/selftest
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PadDeck
+          path: |
+            windows/out/PadDeck-Setup.exe
+            windows/out/PadDeck-Setup-arm64.exe
+            windows/out/PadDeck-portable-x64.zip
+            windows/out/PadDeck-*-x64.exe
+            windows/out/PadDeck-*-arm64.exe
+          compression-level: 0
+          retention-days: 7

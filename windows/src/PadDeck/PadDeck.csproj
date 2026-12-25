@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets/PadDeck.ico</ApplicationIcon>
+    <NoWarn>$(NoWarn);WPF0001;WFO0003</NoWarn>
+    <!-- Set only for the copies we publish: they replace themselves, a copy built by hand asks first. -->
+    <DefineConstants Condition="'$(Official)' == 'true'">$(DefineConstants);OFFICIAL</DefineConstants>
+    <Product>PadDeck</Product>
+    <AssemblyTitle>PadDeck</AssemblyTitle>
+    <Company>PadDeck</Company>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../PadDraw/PadDraw.csproj" />
+    <PackageReference Include="System.Management" Version="10.0.16" />
+    <Resource Include="Assets/PadDeck.ico" />
+    <Resource Include="Assets/logo.png" />
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+</Project>
