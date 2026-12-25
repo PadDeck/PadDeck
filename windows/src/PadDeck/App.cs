@@ -25,6 +25,7 @@ static class App
     static Forms.NotifyIcon? tray;
     static Window? window;
     static RequiredWindow? required;
+    static SupportWindow? support;
     public static Updater Updates { get; private set; } = null!;
     static bool AnyWindow => Application.Current.Windows.OfType<Window>().Any(w => w.IsVisible);
 
@@ -64,6 +65,8 @@ static class App
         var w1 = ThreadPool.RegisterWaitForSingleObject(wake, (_, _) => app.Dispatcher.BeginInvoke(Open), null, -1, false);
         var w2 = ThreadPool.RegisterWaitForSingleObject(quit, (_, _) => app.Dispatcher.BeginInvoke(app.Shutdown), null, -1, false);
         MakeTray(app);
+        // The app can stay open for weeks, so the clock is looked at now and then as well.
+        new DispatcherTimer(TimeSpan.FromHours(1), DispatcherPriority.Background, (_, _) => AskSupport(false), app.Dispatcher).Start();
         if (s.Language is null) { window = new WelcomeWindow(c); window.Closed += (_, _) => { window = null; Open(); }; window.Show(); window.Activate(); }
         else if (!args.Contains("--background")) Open();
         app.Exit += (_, _) => { w1.Unregister(null); w2.Unregister(null); if (tray != null) { tray.Visible = false; tray.Dispose(); } c.Stop(); };
@@ -75,9 +78,17 @@ static class App
         if (required is null) { required = new RequiredWindow(Updates) { ShowActivated = front }; required.Closed += (_, _) => required = null; required.Show(); }
         if (front) required.Activate();
     }
+    static void AskSupport(bool now)
+    {
+        if (!now && (Updates.Blocked || c.IsOpen || !c.Persists || c.Settings.Language is null || !c.Settings.KeyTipShown || window is WelcomeWindow || !PadCore.Support.Due(c.Settings.Opens, c.Settings.SupportAskedAt, DateTime.UtcNow))) return;
+        if (support is null) { support = new SupportWindow { ShowActivated = now }; support.Closed += (_, _) => support = null; c.Settings = c.Settings with { SupportAskedAt = DateTime.UtcNow }; support.Show(); }
+        if (now) support.Activate();
+    }
     static void Open()
     {
         if (Updates.Blocked) { ShowRequired(true); return; }
+        c.Settings = c.Settings with { Opens = PadCore.Support.Next(c.Settings.Opens, c.Settings.KeyTipShown) };
+        var wait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) }; wait.Tick += (_, _) => { wait.Stop(); AskSupport(false); }; wait.Start();
         if (window is null) { var w = new SettingsWindow(c, Updates); window = w; w.Closed += (_, _) => window = null; w.Show(); if (!c.Settings.KeyTipShown) w.ShowKeyTip(); }
         if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
         window.Activate();
@@ -100,6 +111,7 @@ static class App
         m.Items.Add(new Forms.ToolStripMenuItem(T("Yoqilgan", "Включено", "Enabled"), null, (_, _) => c.Settings = c.Settings with { Enabled = !c.Settings.Enabled }) { Checked = c.Settings.Enabled });
         m.Items.Add(new Forms.ToolStripMenuItem(T("Sozlamalar…", "Настройки…", "Settings…"), null, (_, _) => Open()));
         if (Updates is { Step: UpdateStep.Available or UpdateStep.Failed, Next: { } r }) m.Items.Add(new Forms.ToolStripMenuItem(T("Yangilash: {0}", "Обновить до {0}", "Update to {0}", r.Version), null, (_, _) => { Open(); _ = Updates.Install(r); }));
+        m.Items.Add(new Forms.ToolStripMenuItem(T("PadDeck’ni qo‘llab-quvvatlash", "Поддержать PadDeck", "Support PadDeck"), null, (_, _) => AskSupport(true)));
         m.Items.Add(new Forms.ToolStripSeparator());
         m.Items.Add(new Forms.ToolStripMenuItem(T("PadDeck’dan chiqish", "Выйти из PadDeck", "Quit PadDeck"), null, (_, _) => app.Shutdown()));
     }

@@ -234,6 +234,11 @@ static class SelfTest
             c.Settings = c.Settings with { Language = l }; up.Pretend(UpdateStep.Available, next);
             var rq = new RequiredWindow(up); rq.Show(); await Wait(400); Snap(rq, "required-" + l); Check(rq.IsVisible, "required update window " + l); rq.Close();
         }
+        foreach (var l in new[] { Lang.En, Lang.Uz, Lang.De, Lang.Ar })
+        {
+            c.Settings = c.Settings with { Language = l };
+            var sp = new SupportWindow(); sp.Show(); await Wait(400); Snap(sp, "support-" + l); Check(sp.IsVisible && !sp.IsActive, "support window does not take the keyboard " + l); sp.Close();
+        }
         c.Settings = c.Settings with { Language = Lang.En };
         c.Blocked = true; await Wait(80); Trigger(true); await Wait(300); Check(!c.IsOpen, "a required update stops the panel"); Trigger(false); await Wait(150);
         c.Blocked = false; await Wait(80); Trigger(true); await Wait(300); Check(c.IsOpen, "and it works again afterwards"); Trigger(false); await Wait(400);

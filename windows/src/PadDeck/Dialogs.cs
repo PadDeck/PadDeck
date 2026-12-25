@@ -100,9 +100,9 @@ sealed class AppPicker : Window
 /// <summary>The pieces shared by the version card and the "update required" window.</summary>
 static class UpdateParts
 {
-    static void Open(string url) { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); } catch (System.ComponentModel.Win32Exception) { } }
-    static TextBlock Line(string s, double size = 14, bool bold = false, bool soft = false, double top = 0) => Text(s, size, bold, soft, top).With(t => { t.TextAlignment = TextAlignment.Center; t.HorizontalAlignment = HorizontalAlignment.Center; });
-    static Button Go(string s, Action f)
+    internal static void Open(string url) { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); } catch (System.ComponentModel.Win32Exception) { } }
+    internal static TextBlock Line(string s, double size = 14, bool bold = false, bool soft = false, double top = 0) => Text(s, size, bold, soft, top).With(t => { t.TextAlignment = TextAlignment.Center; t.HorizontalAlignment = HorizontalAlignment.Center; });
+    internal static Button Go(string s, Action f)
     {
         var b = new Button { Content = s, HorizontalAlignment = HorizontalAlignment.Stretch, Height = 36, Margin = new(0, 12, 0, 0), IsDefault = true };
         b.SetResourceReference(FrameworkElement.StyleProperty, "AccentButtonStyle");
@@ -166,6 +166,37 @@ static class UpdateParts
         }
         else { s.Children.Add(Line(Updating, top: 12)); s.Children.Add(Busy()); }
         return s;
+    }
+}
+
+/// <summary>The same words and button in the settings and in the small window that asks now and then.</summary>
+static class SupportParts
+{
+    public static StackPanel Body(bool logo, Action opened)
+    {
+        var s = new StackPanel();
+        if (logo) s.Children.Add(new Image { Source = App.Logo, Width = 72, Height = 72, Margin = new(0, 0, 0, 12) });
+        s.Children.Add(UpdateParts.Line(T("PadDeck sizga yoqdimi?", "Нравится PadDeck?", "Enjoying PadDeck?"), 20, bold: true));
+        s.Children.Add(UpdateParts.Line(T("Ilova bepul. Rivojlanishiga yordam bermoqchi bo‘lsangiz, istalgan summada qo‘llab-quvvatlang.",
+            "Приложение бесплатное. Если хотите помочь его развитию, поддержите любой суммой.", "The app is free. If you’d like to help it grow, support it with any amount."), soft: true, top: 8));
+        s.Children.Add(UpdateParts.Go(T("PadDeck’ni qo‘llab-quvvatlash", "Поддержать PadDeck", "Support PadDeck"), () => { UpdateParts.Open(PadCore.Support.Page); opened(); }).With(b => b.Margin = new(0, 18, 0, 0)));
+        s.Children.Add(UpdateParts.Line(T("Summani brauzerda ochiladigan sahifada tanlaysiz.", "Сумму вы выберете на странице, которая откроется в браузере.", "You choose the amount on the page that opens in your browser."), 12, soft: true, top: 10));
+        return s;
+    }
+}
+
+/// <summary>Asks at most once in 30 days. It never takes the keyboard from whoever is typing.</summary>
+sealed class SupportWindow : Window
+{
+    public SupportWindow()
+    {
+        Title = "PadDeck"; Icon = App.Logo; ResizeMode = ResizeMode.NoResize; SizeToContent = SizeToContent.WidthAndHeight; Topmost = true; ShowActivated = false;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        FlowDirection = L.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        var later = new Button { Content = T("Keyinroq", "Позже", "Not now"), IsCancel = true, HorizontalAlignment = HorizontalAlignment.Stretch, Height = 34, Margin = new(0, 14, 0, 0) };
+        later.Click += (_, _) => Close();
+        var s = SupportParts.Body(true, Close); s.Width = 340; s.Margin = new(28, 24, 28, 24); s.Children.Add(later);
+        Content = s;
     }
 }
 

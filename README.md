@@ -86,6 +86,10 @@ Prefer not to install? [The portable version](https://github.com/PadDeck/PadDeck
 
 You need Windows 10 (2004) or later and a precision touchpad. Updates arrive by themselves, as on the Mac. More in [windows/README.md](windows/README.md).
 
+## Support
+
+PadDeck is free. If you’d like to help it grow, [support it](https://taps.so/ibrokhim_ai) with any amount.
+
 ## Privacy
 
 PadDeck needs Accessibility access to notice when you press the chosen key and to hold the pointer still. It doesn’t save what you type or send it anywhere. It connects to the internet only to check GitHub for a new version and download it.

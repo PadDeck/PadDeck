@@ -9,7 +9,7 @@ using static PadDeck.Ui;
 
 namespace PadDeck;
 
-enum Page { General, Design, Zones, Buttons, Shapes }
+enum Page { General, Design, Zones, Buttons, Shapes, Support }
 
 sealed class SettingsWindow : Window
 {
@@ -82,7 +82,8 @@ sealed class SettingsWindow : Window
     static string PageName(Page p) => p switch
     {
         Page.General => T("Umumiy", "Основные", "General"), Page.Design => T("Dizayn", "Дизайн", "Design"), Page.Zones => T("Zonalar", "Зоны", "Zones"),
-        Page.Buttons => T("Tugmalar", "Кнопки", "Buttons"), _ => T("Shakllar", "Фигуры", "Shapes"),
+        Page.Buttons => T("Tugmalar", "Кнопки", "Buttons"), Page.Shapes => T("Shakllar", "Фигуры", "Shapes"),
+        _ => T("Qo‘llab-quvvatlash", "Поддержать", "Support"),
     };
 
     public void Show(Page p, bool keepScroll = false)
@@ -101,7 +102,7 @@ sealed class SettingsWindow : Window
         foreach (var q in Enum.GetValues<Page>())
         {
             var s = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(6, 2, 0, 2) };
-            s.Children.Add(Ui.Icon(q switch { Page.General => "quick", Page.Design => "moon", Page.Zones => "taskview", Page.Buttons => "app", _ => "Triangle" }, 18));
+            s.Children.Add(Ui.Icon(q switch { Page.General => "quick", Page.Design => "moon", Page.Zones => "taskview", Page.Buttons => "app", Page.Shapes => "Triangle", _ => "heart" }, 18));
             s.Children.Add(Text(PageName(q)).With(t => t.Margin = new(12, 0, 0, 0)));
             var b = Tile(s, false, PageName(q), () => Show(q));
             if (q == p) b.Res(BackgroundProperty, "SubtleFillColorSecondaryBrush"); else b.Background = Brushes.Transparent;
@@ -109,7 +110,7 @@ sealed class SettingsWindow : Window
         }
         var page = new StackPanel { Margin = new(24, 16, 28, 28), MaxWidth = 860 };
         page.Children.Add(Text(PageName(p), 28, bold: true).With(t => t.Margin = new(0, 0, 0, 16)));
-        foreach (var e in p switch { Page.General => General(), Page.Design => Design(), Page.Zones => Zones(), Page.Buttons => Buttons(), _ => Shapes() }) page.Children.Add(e);
+        foreach (var e in p switch { Page.General => General(), Page.Design => Design(), Page.Zones => Zones(), Page.Buttons => Buttons(), Page.Shapes => Shapes(), _ => [Card(SupportParts.Body(false, () => { }).With(b => { b.MaxWidth = 400; b.Margin = new(0, 18, 0, 18); }))] }) page.Children.Add(e);
         scroll = new ScrollViewer { Content = page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
         body.Child = scroll;
         if (at > 0) { scroll.UpdateLayout(); scroll.ScrollToVerticalOffset(at); }

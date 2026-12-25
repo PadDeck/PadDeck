@@ -118,6 +118,9 @@ public sealed record Settings
     public bool AutoUpdate { get; init; } = true;
     /// <summary>The first look at the settings points once at the key to hold.</summary>
     public bool KeyTipShown { get; init; }
+    /// <summary>How often the user opened the app, and when it last asked for support.</summary>
+    public int Opens { get; init; }
+    public DateTime? SupportAskedAt { get; init; }
     public PadAction[] Buttons { get; init; } = DefaultButtons;
     public Dictionary<PadShape, PadAction> Shapes { get; init; } = DefaultShapes;
 
@@ -151,6 +154,7 @@ public sealed record Settings
             Style = Known(Get(nameof(Style), d.Style), d.Style), Color = Known(Get(nameof(Color), d.Color), d.Color),
             Zones = Get(nameof(Zones), d.Zones).Where(Enum.IsDefined).Distinct().ToArray(), Sensitivity = Math.Clamp(Get(nameof(Sensitivity), d.Sensitivity), 0.5, 2),
             AbsoluteLevels = Get(nameof(AbsoluteLevels), d.AbsoluteLevels), Seek = Known(Get(nameof(Seek), d.Seek), d.Seek), AutostartApplied = Get(nameof(AutostartApplied), d.AutostartApplied), AutoUpdate = Get(nameof(AutoUpdate), d.AutoUpdate), KeyTipShown = Get(nameof(KeyTipShown), d.KeyTipShown),
+            Opens = Math.Max(0, Get(nameof(Opens), d.Opens)), SupportAskedAt = Get<DateTime?>(nameof(SupportAskedAt), null),
             Buttons = b.Length == 5 && b.All(x => x is not null && Enum.IsDefined(x.Kind)) ? b : d.Buttons,
             Shapes = Get(nameof(Shapes), d.Shapes).Where(x => x.Value is not null && Enum.IsDefined(x.Key) && Enum.IsDefined(x.Value.Kind)).ToDictionary(),
         };

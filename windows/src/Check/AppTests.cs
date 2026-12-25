@@ -66,6 +66,19 @@ static class AppTests
         foreach (var (c, l) in new[] { ("uz-Latn-UZ", Lang.Uz), ("ru-RU", Lang.Ru), ("en-US", Lang.En), ("zh-Hans-CN", Lang.Zh), ("pt-BR", Lang.Pt), ("sv-SE", Lang.En), ("ar-SA", Lang.Ar), ("", Lang.En), ("3", Lang.En) }) T.Ok(L.Preferred(c) == l, c);
     }
 
+    public static void AsksForSupportRarely()
+    {
+        var now = new DateTime(2027, 1, 31, 12, 0, 0, DateTimeKind.Utc);
+        T.Ok(Support.Next(0, false) == 1 && Support.Next(1, true) == 2 && Support.Next(0, true) == 2, "opens are counted, old users have opened it before");
+        T.Ok(!Support.Due(1, null, now) && Support.Due(2, null, now), "not on the first start, but on the second");
+        T.Ok(!Support.Due(99, now.AddDays(-29), now) && Support.Due(3, now.AddDays(-30), now), "then every 30 days");
+        T.Ok(Support.Due(3, now.AddDays(9), now) && !Support.Due(3, now.AddHours(2), now), "a wrong clock does not block it for ever");
+        T.Ok(Uri.TryCreate(Support.Page, UriKind.Absolute, out var u) && u.Scheme == "https", "the page is https");
+        var s = Settings.FromJson(new Settings { Opens = 4, SupportAskedAt = now }.ToJson());
+        T.Ok(s.Opens == 4 && s.SupportAskedAt == now && Settings.FromJson("{\"Opens\":-5,\"SupportAskedAt\":\"x\"}") is { Opens: 0, SupportAskedAt: null }, "remembered");
+        T.Ok(Icons.Names.Contains("heart"), "heart icon");
+    }
+
     public static void SettingsFile()
     {
         var s = new Settings { Language = Lang.Uz, Trigger = TriggerKey.LeftCtrl, Style = PadStyle.Terminal, Color = PadColor.Neon, Zones = [Zone.Shape, Zone.Volume], Sensitivity = 1.5, AbsoluteLevels = true, Seek = SeekMode.Tracks, AutostartApplied = true, AutoUpdate = false, KeyTipShown = true };

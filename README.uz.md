@@ -85,6 +85,10 @@ O‘rnatishni xohlamasangiz, [o‘rnatilmaydigan variant](https://github.com/Pad
 
 Windows 10 (2004) yoki yangirog‘i va precision touchpad kerak. Yangilanishlar Mac’dagidek o‘zi keladi. Batafsil: [windows/README.md](windows/README.md).
 
+## Qo‘llab-quvvatlash
+
+PadDeck bepul. Rivojlanishiga yordam bermoqchi bo‘lsangiz, [istalgan summada qo‘llab-quvvatlang](https://taps.so/ibrokhim_ai).
+
 ## Maxfiylik
 
 Universal kirish ruxsati tanlangan tugma bosilganini bilish va kursorni to‘xtatib turish uchun kerak. PadDeck yozganlaringizni saqlamaydi va hech qayerga yubormaydi. Internetga faqat GitHub’dan yangi versiyani tekshirish va yuklash uchun chiqadi.

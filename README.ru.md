@@ -24,3 +24,5 @@
 **Обновления.** PadDeck сам проверяет новую версию и ставит её, когда Mac не используется. Это отключается в **Настройки → Основные**. Иногда версия **обязательна**, например при исправлении серьёзной ошибки: она ставится сразу, даже если автообновление выключено. Копия, собранная из исходников, останавливается, пока вы не замените её официальной.
 
 **Windows.** Скачайте [PadDeck-Setup.exe](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup.exe) ([для ARM](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup-arm64.exe), [без установки](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-portable-x64.zip)). Если появится окно «Windows protected your PC», нажмите **More info → Run anyway**. Удерживайте правый Ctrl. Нужны Windows 10 (2004) или новее и тачпад Windows Precision. Обновления приходят сами.
+
+**Поддержать.** PadDeck бесплатный. Если хотите помочь его развитию, [поддержите любой суммой](https://taps.so/ibrokhim_ai).

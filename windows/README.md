@@ -39,6 +39,10 @@ PadDeck checks for a new version by itself and installs it while your PC is idle
 
 Every update is signed. The app checks the signature and refuses anything else.
 
+## Support
+
+PadDeck is free. If you’d like to help it grow, you can [support it](https://taps.so/ibrokhim_ai) with any amount. The app asks at most once every 30 days.
+
 ## Build
 
 .NET 10 SDK; the core and the designs also build and run on macOS and Linux.
