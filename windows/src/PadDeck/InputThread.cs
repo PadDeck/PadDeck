@@ -21,7 +21,10 @@ sealed unsafe class InputThread
     readonly HookProc onKey, onMouse;
     Thread? thread;
     nint hwnd, keyHook, mouseHook;
-    double aspect;
+    double aspect, touchedAt = -9;
+    bool touching;
+    /// <summary>The hook does not say which device moved the pointer. Without a finger on the touchpad it was a mouse; a tap clicks a moment after the finger has left.</summary>
+    bool FromTouchpad => touching || Now - touchedAt < 0.5;
 
     public readonly Touchpad Pad = new();
     /// <summary>All raised on the input thread.</summary>
@@ -119,6 +122,8 @@ sealed unsafe class InputThread
     void OnFrame(long dev, List<Touch> touches, double time, double ratio)
     {
         if (ratio != aspect) { aspect = ratio; engine.Layout = engine.Layout with { Aspect = ratio }; AspectChanged?.Invoke(ratio); }
+        if (touching || touches.Count > 0) touchedAt = Now;
+        touching = touches.Count > 0;
         Fingers?.Invoke(touches, time);
         var e = engine.Process(dev, touches, time);
         if (e.Count > 0) Events?.Invoke(e);
@@ -175,10 +180,13 @@ sealed unsafe class InputThread
             switch (msg)
             {
                 case 0x200 or 0x20A or 0x20E: // move, wheel, horizontal wheel
-                    if (hold.IsActive) return 1;
+                    if (!hold.IsActive) break;
+                    if (FromTouchpad) return 1;
+                    // Ctrl+wheel with a mouse zooms: this first notch only gives the key back.
+                    if (msg != 0x200) { Apply(hold.OnMouseDown(false)); return 1; }
                     break;
                 case 0x201 or 0x204 or 0x207 or 0x20B:
-                    var v = hold.OnMouseDown();
+                    var v = hold.OnMouseDown(FromTouchpad);
                     Apply(v);
                     if (v.Swallow) { swallowed.Add(msg + 1 + x * 0x1000); return 1; }
                     if (v.Send.Count > 0)

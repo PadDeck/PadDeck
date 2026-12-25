@@ -28,7 +28,7 @@ static class SelfTest
         SendInput(1, &i, sizeof(INPUT));
     }
     static void Trigger(bool down) => Real(0xA3, down, true, 0x1D);
-    static unsafe void Mouse(int dx, int dy, uint flags = 1) { var i = new INPUT(); i.u.mi = new() { dx = dx, dy = dy, dwFlags = flags }; SendInput(1, &i, sizeof(INPUT)); }
+    static unsafe void Mouse(int dx, int dy, uint flags = 1, uint data = 0) { var i = new INPUT(); i.u.mi = new() { dx = dx, dy = dy, dwFlags = flags, mouseData = data }; SendInput(1, &i, sizeof(INPUT)); }
     static Task Wait(int ms) => Task.Delay(ms);
 
     static unsafe bool Sizes() => sizeof(HIDP_VALUE_CAPS) == 72 && sizeof(HIDP_CAPS) == 64 && sizeof(RID_DEVICE_INFO) == 32 && sizeof(RAWINPUTHEADER) == 24 && sizeof(RAWINPUTDEVICELIST) == 16 && sizeof(RAWINPUTDEVICE) == 16
@@ -81,7 +81,7 @@ static class SelfTest
         var c = new Controller { Persists = false };
         List<PadAction> done = []; List<int> seeks = [];
         c.DryRun = done.Add; c.SeekSink = seeks.Add;
-        c.Start(new Settings { Language = Lang.En });
+        c.Start(new Settings { Language = Lang.En, Trigger = TriggerKey.RightCtrl });
         await Wait(700);
         Line(App.Details(c));
         Check(Sizes(), "structures have the sizes of the Windows headers");
@@ -92,7 +92,7 @@ static class SelfTest
         List<string> got = [];
         var box = new TextBox { AcceptsReturn = true };
         var w = new Window { Title = "target", Width = 420, Height = 200, Left = 20, Top = 20, Content = box, Topmost = true };
-        w.PreviewKeyDown += (_, e) => { if (!e.IsRepeat) got.Add("+" + (e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key)); };
+        w.PreviewKeyDown += (_, e) => { if (!e.IsRepeat || (e.Key is System.Windows.Input.Key.RightCtrl && !got.Contains("+RightCtrl"))) got.Add((e.IsRepeat ? "*" : "+") + (e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key)); };
         w.PreviewKeyUp += (_, e) => got.Add("-" + (e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key));
         w.Show(); w.Activate(); box.Focus();
         await Wait(400);
@@ -115,8 +115,12 @@ static class SelfTest
         Check(c.IsOpen, "holding the key opens the panel");
         Check(c.Hud.Visible, "panel is on screen");
         Check(w.IsActive, "panel does not take the focus");
+        c.Input.Inject([new(7, new(0.5, 0.5), true)]); await Wait(60);
         GetCursorPos(out p0); Mouse(40, 40); await Wait(80); GetCursorPos(out p1);
-        Check(p1.X == p0.X && p1.Y == p0.Y, "pointer stands still while the panel is open");
+        Check(p1.X == p0.X && p1.Y == p0.Y, "a finger on the touchpad does not move the pointer while the panel is open");
+        c.Input.Inject([]); await Wait(700);
+        Mouse(-20, -20); await Wait(80); GetCursorPos(out p1);
+        Check(p1.X != p0.X && c.IsOpen, "a separate mouse still moves it");
         Shot("panel-open");
 
         async Task Swipe(params (double X, double Y)[] pts)
@@ -145,6 +149,18 @@ static class SelfTest
         Trigger(true); await Wait(300); Real(0x1B, true); Real(0x1B, false); await Wait(80);
         Check(!c.IsOpen && got.All(x => !x.Contains("Escape")), "Esc cancels: " + string.Join(" ", got)); Trigger(false); await Wait(200);
         Real(0x1B, true); Real(0x1B, false); await Wait(80); Check(got.Contains("+Escape") && got.Contains("-Escape"), "Esc works as usual afterwards");
+
+        // With a separate mouse Ctrl+click and Ctrl+wheel must stay what they are everywhere.
+        foreach (uint flag in (uint[])[0x800, 2, 0x800])
+        {
+            // The click of the round before may have landed on another window and taken the focus.
+            w.Activate(); box.Focus(); await Wait(300); Check(w.IsActive, "test window has the focus again");
+            got.Clear(); Trigger(true); await Wait(700); bool open = c.IsOpen;
+            Mouse(0, 0, flag, flag == 2 ? 0u : 120u); await Wait(200); bool down = (GetAsyncKeyState(0xA3) & 0x8000) != 0;
+            Check(open && !c.IsOpen && down && got.Any(x => x is "+RightCtrl" or "*RightCtrl"), $"mouse {(flag == 2 ? "click" : "wheel")} gives Ctrl back: opened {open}, still open {c.IsOpen}, Ctrl down {down}, " + string.Join(" ", got));
+            if (flag == 2) Mouse(0, 0, 4);
+            Trigger(false); await Wait(300); Check((GetAsyncKeyState(0xA3) & 0x8000) == 0, "and Ctrl is not stuck");
+        }
 
         // Volume: only where the machine has a sound device.
         Line($"     sound device: {Volume.Get()?.ToString("0.00") ?? "none"}, brightness: {Brightness.Get()?.ToString("0.00") ?? "none"}");
@@ -244,7 +260,7 @@ static class SelfTest
         c.Blocked = false; await Wait(80); Trigger(true); await Wait(300); Check(c.IsOpen, "and it works again afterwards"); Trigger(false); await Wait(400);
         foreach (var l in new[] { Lang.En, Lang.Uz, Lang.De, Lang.Ar })
         {
-            c.Settings = c.Settings with { Language = l, KeyTipShown = false, Trigger = TriggerKey.RightCtrl };
+            c.Settings = c.Settings with { Language = l, KeyTipShown = false, Trigger = TriggerKey.LeftCtrl };
             var kt = new SettingsWindow(c, up) { Topmost = true }; kt.Show(); kt.ShowKeyTip(); await Wait(600);
             Snap(kt, "keytip-" + l);
             var row = kt.KeyRow.TransformToVisual(kt.Tip!).TransformBounds(new Rect(kt.KeyRow.RenderSize));
@@ -257,6 +273,7 @@ static class SelfTest
         }
         c.Settings = c.Settings with { Language = Lang.En, Trigger = TriggerKey.RightCtrl };
         var wel = new WelcomeWindow(c) { Topmost = true }; wel.Show(); await Wait(500); Snap(wel, "welcome"); Check(wel.IsVisible, "language window"); wel.Close();
+        await Memory(c, up, () => Swipe((0.95, 0.2), (0.95, 0.8)));
         var apps = AppIcons.Installed();
         Check(apps.Count > 5 && apps.Any(a => AppIcons.Load(a.Path, 48) != null), $"app list with icons: {apps.Count} apps");
         var pick = new AppPicker { Topmost = true, WindowStartupLocation = WindowStartupLocation.CenterScreen }; pick.Show(); await Wait(1500); Snap(pick, "app-picker"); pick.Close();
@@ -278,5 +295,38 @@ static class SelfTest
         c.Stop();
         Check(true, "clean stop");
     }
+    /// <summary>What Task Manager would show, in MB, after everything that can be freed has been.</summary>
+    static double Used()
+    {
+        GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+        using var p = Process.GetCurrentProcess();
+        return p.PrivateMemorySize64 / 1048576.0;
+    }
+    /// <summary>Opens the panel and the settings again and again: neither may keep more memory each time, nor windows or drawing handles.</summary>
+    static async Task Memory(Controller c, Updater up, Func<Task> swipe)
+    {
+        List<double> marks = []; double top = 0;
+        int Handles() => GetGuiResources(GetCurrentProcess(), 0) + GetGuiResources(GetCurrentProcess(), 1);
+        int handles = 0;
+        for (int n = 0; n < 150; n++)
+        {
+            Trigger(true); await Wait(200);
+            await swipe();
+            Trigger(false); await Wait(60);
+            using (var p = Process.GetCurrentProcess()) top = Math.Max(top, p.PrivateMemorySize64 / 1048576.0);
+            if (n % 30 == 29) { await Wait(300); marks.Add(Used()); if (n == 59) handles = Handles(); }
+        }
+        Line($"     memory every 30 openings: {string.Join(", ", marks.Select(m => $"{m:0}"))} MB, at most {top:0} MB");
+        Check(marks[^1] - marks[1] < 25 && top < 600, "150 openings of the panel do not keep memory");
+        Check(Handles() - handles < 40, $"nor handles: {handles} -> {Handles()}");
+        Trigger(true); await Wait(400); double a = Used(); await Wait(8000); double b = Used(); Trigger(false); await Wait(300);
+        Check(b - a < 15, $"nor does a panel left open: {a:0} -> {b:0} MB");
+        List<double> win = [];
+        for (int i = 0; i < 6; i++) { for (int k = 0; k < 4; k++) { var s = new SettingsWindow(c, up); s.Show(); await Wait(150); s.Close(); await Wait(40); } win.Add(Used()); }
+        Line($"     memory every 4 settings windows: {string.Join(", ", win.Select(m => $"{m:0}"))} MB");
+        Check(win[^1] - win[1] < 40, "opening the settings does not keep memory");
+    }
+    [DllImport("user32.dll")] static extern int GetGuiResources(nint process, int kind);
+    [DllImport("kernel32.dll")] static extern nint GetCurrentProcess();
     [DllImport("user32.dll")] static extern short GetKeyState(int vk);
 }

@@ -1,0 +1,5 @@
+# Typing goes through this keyboard, so "ignore the touchpad while typing" has to treat it as the built-in one.
+[PadDeck virtual keyboard]
+MatchUdevType=keyboard
+MatchName=PadDeck virtual keyboard
+AttrKeyboardIntegration=internal

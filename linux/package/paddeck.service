@@ -1,0 +1,40 @@
+[Unit]
+Description=PadDeck input service (touchpad and the panel key)
+Documentation=https://github.com/PadDeck/PadDeck
+
+[Service]
+ExecStart=/usr/lib/paddeck/paddeckd
+RuntimeDirectory=paddeck
+Restart=on-failure
+WatchdogSec=10
+# Killed at once: a frozen service holds the keyboard.
+WatchdogSignal=SIGKILL
+NotifyAccess=main
+RestartSec=2
+
+# It needs the input devices and the screen brightness, nothing else.
+DevicePolicy=closed
+DeviceAllow=char-input rw
+DeviceAllow=/dev/uinput rw
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

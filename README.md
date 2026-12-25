@@ -4,12 +4,13 @@
 
 # PadDeck
 
-**Turn your laptop’s touchpad into a control panel, on Mac and Windows**
+**Turn your laptop’s touchpad into a control panel, on Mac, Windows and Ubuntu**
 
 Hold one key: volume, brightness, video and your apps are under your finger.<br>Let go, and it’s a normal trackpad again.
 
 [![Download](https://img.shields.io/badge/⬇_Download-PadDeck_for_Mac-2F6BFF?style=for-the-badge)](https://github.com/PadDeck/PadDeck/releases/latest/download/PadDeck.zip)
 [![Download for Windows](https://img.shields.io/badge/⬇_Download-PadDeck_for_Windows-0078D4?style=for-the-badge)](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup.exe)
+[![Download for Ubuntu](https://img.shields.io/badge/⬇_Download-PadDeck_for_Ubuntu_(beta)-E95420?style=for-the-badge)](https://github.com/PadDeck/PadDeck/releases/download/linux/paddeck_amd64.deb)
 
 [![Version](https://img.shields.io/github/v/release/PadDeck/PadDeck?label=version&color=5EE2CE)](https://github.com/PadDeck/PadDeck/releases/latest)
 ![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black)
@@ -76,15 +77,27 @@ Occasionally a version is **required**, for example to fix a serious bug. It ins
 
 ## Windows
 
-Hold **right Ctrl** instead of ⌘. It works the same way, with seven designs made for Windows.
+Hold **left Ctrl** instead of ⌘. It works the same way, with seven designs made for Windows.
 
 1. Download **[PadDeck-Setup.exe](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup.exe)** and open it ([ARM laptops](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup-arm64.exe)). No administrator rights needed.
 2. If Windows says “Windows protected your PC”, choose **More info → Run anyway**. The app isn’t signed with a paid certificate.
-3. Choose your language and hold right Ctrl.
+3. Choose your language and hold left Ctrl.
 
 Prefer not to install? [The portable version](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-portable-x64.zip) runs straight from its folder.
 
 You need Windows 10 (2004) or later and a precision touchpad. Updates arrive by themselves, as on the Mac. More in [windows/README.md](windows/README.md).
+
+## Ubuntu (beta)
+
+<img src="docs/ubuntu.jpg" width="640" alt="PadDeck on Ubuntu: settings and panel">
+
+Hold **left Ctrl**, as on Windows. For Ubuntu 22.04 or newer with the standard GNOME desktop.
+
+1. Download **[paddeck_amd64.deb](https://github.com/PadDeck/PadDeck/releases/download/linux/paddeck_amd64.deb)** (Intel and AMD) or [paddeck_arm64.deb](https://github.com/PadDeck/PadDeck/releases/download/linux/paddeck_arm64.deb) (ARM).
+2. In the folder with the file, run `sudo apt install ./paddeck_amd64.deb`
+3. Open PadDeck from the apps, choose your language and hold left Ctrl.
+
+This is a first version. It passes automatic tests on Ubuntu 22.04 and 24.04 with a simulated touchpad, but hasn’t been tried on many laptops yet: please [report](https://github.com/PadDeck/PadDeck/issues) what doesn’t work. If the keyboard ever stops responding, press **Backspace + Esc + Enter** together. There are no automatic updates yet. To remove it: `sudo apt remove paddeck`. More in [linux/README.md](linux/README.md).
 
 ## Support
 

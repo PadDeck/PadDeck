@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=PadDeck
+Comment=Turns the touchpad into a control panel while a key is held
+Comment[uz]=Tugma bosib turilganda touchpad boshqaruv paneliga aylanadi
+Comment[ru]=Превращает тачпад в панель управления, пока удерживается клавиша
+Exec=/usr/bin/paddeck
+Icon=paddeck
+Terminal=false
+Categories=Utility;Settings;
+StartupWMClass=paddeck

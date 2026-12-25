@@ -4,11 +4,13 @@
 
 # PadDeck
 
-**MacBook trackpadini boshqaruv paneliga aylantiring**
+**Noutbuk touchpadini boshqaruv paneliga aylantiring: Mac, Windows va Ubuntu**
 
 Bitta tugmani bosib turing: ovoz, yorqinlik, video va ilovalar barmog‘ingiz ostida.<br>Qo‘yib yuborsangiz, yana oddiy trackpad.
 
 [![Yuklab olish](https://img.shields.io/badge/⬇_Yuklab_olish-PadDeck_for_Mac-2F6BFF?style=for-the-badge)](https://github.com/PadDeck/PadDeck/releases/latest/download/PadDeck.zip)
+[![Windows uchun yuklab olish](https://img.shields.io/badge/⬇_Yuklab_olish-PadDeck_for_Windows-0078D4?style=for-the-badge)](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup.exe)
+[![Ubuntu uchun yuklab olish](https://img.shields.io/badge/⬇_Yuklab_olish-PadDeck_for_Ubuntu_(beta)-E95420?style=for-the-badge)](https://github.com/PadDeck/PadDeck/releases/download/linux/paddeck_amd64.deb)
 
 [![Versiya](https://img.shields.io/github/v/release/PadDeck/PadDeck?label=versiya&color=5EE2CE)](https://github.com/PadDeck/PadDeck/releases/latest)
 ![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black)
@@ -75,15 +77,27 @@ Ba’zan versiya **majburiy** bo‘ladi, masalan, jiddiy xato tuzatilganda. U av
 
 ## Windows
 
-⌘ o‘rniga **o‘ng Ctrl** bosib turiladi. Qolgani bir xil, Windows uchun alohida 7 ta dizayn bor.
+⌘ o‘rniga **chap Ctrl** bosib turiladi. Qolgani bir xil, Windows uchun alohida 7 ta dizayn bor.
 
 1. **[PadDeck-Setup.exe](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup.exe)** ni yuklab oling va oching ([ARM noutbuklar uchun](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup-arm64.exe)). Administrator huquqi kerak emas.
 2. “Windows protected your PC” oynasi chiqsa, **More info → Run anyway** ni bosing. Ilova pullik sertifikat bilan imzolanmagan.
-3. Tilni tanlang va o‘ng Ctrl ni bosib turing.
+3. Tilni tanlang va chap Ctrl ni bosib turing.
 
 O‘rnatishni xohlamasangiz, [o‘rnatilmaydigan variant](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-portable-x64.zip) ham bor: papkadan to‘g‘ridan-to‘g‘ri ochiladi.
 
 Windows 10 (2004) yoki yangirog‘i va precision touchpad kerak. Yangilanishlar Mac’dagidek o‘zi keladi. Batafsil: [windows/README.md](windows/README.md).
+
+## Ubuntu (beta)
+
+<img src="docs/ubuntu.jpg" width="640" alt="PadDeck Ubuntu’da: sozlamalar va panel">
+
+Windows’dagidek **chap Ctrl** bosib turiladi. Oddiy GNOME ish stoli bor Ubuntu 22.04 yoki yangirog‘i uchun.
+
+1. **[paddeck_amd64.deb](https://github.com/PadDeck/PadDeck/releases/download/linux/paddeck_amd64.deb)** ni (Intel va AMD) yoki [paddeck_arm64.deb](https://github.com/PadDeck/PadDeck/releases/download/linux/paddeck_arm64.deb) ni (ARM) yuklab oling.
+2. Fayl turgan papkada `sudo apt install ./paddeck_amd64.deb` buyrug‘ini bering.
+3. Ilovalar ro‘yxatidan PadDeck’ni oching, tilni tanlang va chap Ctrl ni bosib turing.
+
+Bu birinchi versiya. U Ubuntu 22.04 va 24.04 da sun’iy touchpad bilan avtomatik sinovdan o‘tadi, lekin hali ko‘p noutbukda sinalmagan: ishlamagan joyini [yozib yuboring](https://github.com/PadDeck/PadDeck/issues). Klaviatura javob bermay qolsa, **Backspace + Esc + Enter** ni birga bosing. Yangilanishlar hali o‘zi kelmaydi. O‘chirish: `sudo apt remove paddeck`. Batafsil: [linux/README.md](linux/README.md).
 
 ## Qo‘llab-quvvatlash
 

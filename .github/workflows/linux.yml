@@ -1,0 +1,87 @@
+name: Linux
+on:
+  push:
+    branches: [main]
+    paths: ['linux/**', 'windows/src/PadCore/**', 'windows/src/PadDraw/**', '.github/workflows/linux.yml']
+  pull_request:
+    paths: ['linux/**', 'windows/src/PadCore/**', 'windows/src/PadDraw/**', '.github/workflows/linux.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  DOTNET_NOLOGO: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, rid: linux-x64, os: ubuntu-22.04 }
+          - { arch: arm64, rid: linux-arm64, os: ubuntu-22.04-arm }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc libsystemd-dev
+      - run: dotnet publish linux/src -c Release -r ${{ matrix.rid }} -o out/app
+      - run: linux/package/build.sh ${{ matrix.arch }} out/app out
+      - run: mv out/paddeck_*_${{ matrix.arch }}.deb out/paddeck_${{ matrix.arch }}.deb && dpkg-deb -I out/*.deb && sha256sum out/*.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PadDeck-Linux-${{ matrix.arch }}
+          path: out/*.deb
+          if-no-files-found: error
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, os: ubuntu-22.04 }
+          - { arch: amd64, os: ubuntu-24.04 }
+          - { arch: arm64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: PadDeck-Linux-${{ matrix.arch }}
+          path: deb
+      - name: Install the package
+        run: |
+          sudo apt-get update -qq
+          sudo modprobe uinput || { sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" && sudo modprobe uinput; }
+          sudo apt-get install -y ./deb/*.deb | tail -3
+          systemctl is-enabled paddeck; systemctl is-active paddeck
+          test "$(paddeck --version)" = "$(cat linux/VERSION)"
+          sudo apt-get install -y -qq python3-evdev xvfb openbox xdotool pulseaudio dbus dbus-x11 x11-utils imagemagick picom libglib2.0-bin >/dev/null
+          sudo systemctl stop paddeck
+      - name: Input service
+        run: sudo timeout 300 /usr/bin/python3 -u linux/tests/service.py /usr/lib/paddeck/paddeckd
+      - name: Other programs cannot read the virtual keyboard
+        run: sudo timeout 60 /usr/bin/python3 -u linux/tests/devices.py /usr/lib/paddeck/paddeckd
+      - name: Random input
+        run: sudo timeout 300 /usr/bin/python3 -u linux/tests/storm.py /usr/lib/paddeck/paddeckd 60 5
+      - name: The app on a desktop
+        run: sudo timeout 400 /usr/bin/python3 -u linux/tests/desktop.py /usr/lib/paddeck/paddeckd /usr/bin/paddeck "$PWD/shots"
+      - name: Memory
+        run: sudo timeout 400 /usr/bin/python3 -u linux/tests/memory.py /usr/lib/paddeck/paddeckd /usr/bin/paddeck "$PWD/shots"
+      - name: Restart, reinstall, remove
+        run: |
+          pid() { systemctl show -P MainPID paddeck; }
+          sudo systemctl start paddeck; sleep 1; a=$(pid); sudo kill -KILL "$a"; sleep 5; b=$(pid); echo "killed: $a -> $b"; systemctl is-active paddeck; test "$a" != "$b"
+          sudo kill -STOP "$b"; sleep 16; c=$(pid); echo "frozen: $b -> $c"; systemctl is-active paddeck; test "$b" != "$c"
+          sudo systemctl disable --now paddeck; sudo apt-get install -y --reinstall ./deb/*.deb >/dev/null; test "$(systemctl is-enabled paddeck || true)" = disabled
+          sudo apt-get purge -y paddeck >/dev/null; for f in /opt/paddeck /usr/lib/paddeck /usr/bin/paddeck /run/paddeck; do test ! -e $f; done; ! systemctl is-active paddeck
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: shots-${{ matrix.os }}
+          path: shots

@@ -45,12 +45,20 @@ sealed class Pen(SKCanvas c)
     }
     public void Path(IEnumerable<SKPoint> pts, SKColor k, float w, float blur = 0, bool close = false, SKShader? fill = null)
     {
+#if SKIA3 // the Linux app shares SkiaSharp 3 with its window library
+        using var b = new SKPath();
+#else
         using var b = new SKPathBuilder();
+#endif
         bool first = true;
         foreach (var q in pts) { if (first) b.MoveTo(q); else b.LineTo(q); first = false; }
         if (first) return;
         if (close) b.Close();
+#if SKIA3
+        var path = b;
+#else
         using var path = b.Detach();
+#endif
         using var p = Line(k, w);
         Blur(p, blur);
         if (fill != null) { p.Color = SKColors.Black; p.Style = SKPaintStyle.Fill; p.Shader = fill; }
@@ -101,8 +109,8 @@ static class Fonts
         if (Cache.TryGetValue(f, out var t)) return t;
         string[] names = f switch
         {
-            Face.Mono => ["Cascadia Mono", "Cascadia Code", "Consolas", "Menlo", "DejaVu Sans Mono"],
-            _ => ["Segoe UI Variable Display", "Segoe UI", ".AppleSystemUIFont", "Helvetica Neue", "Arial"],
+            Face.Mono => ["Cascadia Mono", "Cascadia Code", "Consolas", "Menlo", "Ubuntu Sans Mono", "Ubuntu Mono", "DejaVu Sans Mono"],
+            _ => ["Segoe UI Variable Display", "Segoe UI", ".AppleSystemUIFont", "Helvetica Neue", "Ubuntu Sans", "Ubuntu", "Cantarell", "Noto Sans", "Arial", "DejaVu Sans"],
         };
         var w = f switch { Face.Light => SKFontStyleWeight.Light, Face.Semi => SKFontStyleWeight.SemiBold, Face.Bold => SKFontStyleWeight.Bold, _ => SKFontStyleWeight.Normal };
         foreach (var n in names)

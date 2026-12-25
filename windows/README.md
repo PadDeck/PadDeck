@@ -6,7 +6,7 @@
 
 ## What it does
 
-Hold **right Ctrl** (or another key you choose) and:
+Hold **left Ctrl** (or another key you choose) and:
 
 | Where | What |
 |---|---|
@@ -22,7 +22,7 @@ Seven designs, eight colour themes, 15 languages. The touch areas move with the 
 
 1. Run [PadDeck-Setup.exe](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup.exe) ([PadDeck-Setup-arm64.exe](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup-arm64.exe) for ARM laptops). No administrator rights needed.
 2. The app is not signed, so Windows SmartScreen may show “Windows protected your PC”: choose **More info → Run anyway**.
-3. Choose your language and hold right Ctrl.
+3. Choose your language and hold left Ctrl.
 
 Needs Windows 10 (2004) or later and a **Windows precision touchpad**: *Settings → Bluetooth & devices → Touchpad* says “Your PC has a precision touchpad”.
 

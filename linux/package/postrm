@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+if [ "$1" = remove ] && command -v deb-systemd-helper >/dev/null; then deb-systemd-helper mask paddeck.service >/dev/null || true; fi
+if [ "$1" = purge ] && command -v deb-systemd-helper >/dev/null; then deb-systemd-helper purge paddeck.service >/dev/null || true; deb-systemd-helper unmask paddeck.service >/dev/null || true; fi
+if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
