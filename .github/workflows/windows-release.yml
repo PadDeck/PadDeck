@@ -1,0 +1,33 @@
+# Moves the files of a finished "Windows" run into the "windows" release, without passing them through anyone's computer.
+# Started by windows/publish.sh. It does not touch update.json: that list is signed on the maintainer's Mac, and until it is there no installed copy updates.
+name: Windows release files
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Id of a successful Windows run on main
+        required: true
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: windows-release
+jobs:
+  files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ inputs.run }}
+    steps:
+      - name: Only a green run of main
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+          [ "$(gh api "repos/$GH_REPO/actions/runs/$RUN" -q '[.path,.head_branch,.conclusion,.head_repository.full_name]|join(" ")')" = ".github/workflows/windows.yml main success $GH_REPO" ]
+      - run: gh run download "$RUN" --name PadDeck --dir files
+      - run: cd files && sha256sum -- *
+      - name: Upload
+        run: |
+          gh release view windows >/dev/null 2>&1 || gh release create windows --draft --latest=false --title "PadDeck for Windows" --notes "Being prepared" --target "$(gh api "repos/$GH_REPO/actions/runs/$RUN" -q .head_sha)"
+          gh release upload windows --clobber files/*
