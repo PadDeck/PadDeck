@@ -2,29 +2,54 @@ import AppKit
 import Security
 import SwiftUI
 
-/// GitHub Releases'dan yangilanish. Faqat hozirgi ilova bilan BIR XIL imzodagi yangi versiya o'rnatiladi:
+/// GitHub Releases'dan yangilanish. Faqat RASMIY imzodagi yangi versiya o'rnatiladi:
 /// repo yoki tarmoq buzilsa ham begona dastur Universal kirish ruxsatiga ega bo'lib qolmaydi.
+///
+/// Oddiy yangilanish Mac bo'sh turganda jimgina o'rnatiladi. Relizning update.json faylida `minimum: X` bo'lsa, X dan eski
+/// versiyalar uchun u majburiy: rasmiy nusxa darhol yangilanadi, koddan yig'ilgani esa yangilanmaguncha to'xtab turadi.
 final class Updater: ObservableObject {
     static let shared = Updater()
     static let repo = "PadDeck/PadDeck"
     static let asset = "PadDeck.zip"
     static let maxBytes = 200_000_000
 
-    struct Release: Equatable { var version: String; var zip: URL; var page: URL }
+    struct Release: Equatable {
+        var version: String; var zip: URL; var page: URL
+        /// Shundan eski versiyalar ishlashda davom etmaydi.
+        var minimum: String? = nil
+        /// Relizning o'zidan katta talab hech qachon bajarilmaydi, shuning uchun hisobga olinmaydi.
+        func required(for current: String) -> Bool {
+            guard let minimum else { return false }
+            return isNewer(minimum, than: current) && !isNewer(minimum, than: version)
+        }
+    }
     enum State: Equatable { case idle, checking, upToDate, available(Release), working(Release), failed(String, Release?) }
     enum Failure: Error, Equatable { case network, unpack, signature, notNewer, location }
 
     @Published fileprivate(set) var state = State.idle
-    private var timer: Timer?
+    /// Majburiy yangilanish kutilmoqda: panel ochilmaydi.
+    @Published private(set) var blocked = false { didSet { if blocked != oldValue { Controller.shared.refresh(); if !blocked { RequiredUpdate.shared.hide() } } } }
+    private var timers: [Timer] = []
+    /// Shu versiya avtomatik o'rnatilmadi: keyingi tekshiruvgacha qayta urinilmaydi.
+    private var skipped: String?
+
+    /// Sinovda almashtiriladi.
+    var fetch: () async throws -> Release? = Updater.latest
+    var idle: () -> Double = { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!) }
+    var restart: (URL, Bool) -> Void = Updater.relaunch
+    var official = Updater.isOfficial(Bundle.main.bundleURL)
+    static let quietAfter = 60.0
 
     static var current: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0" }
 
     func start() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) { self.check(quiet: true) }
-        let t = Timer(timeInterval: 24 * 3600, repeats: true) { _ in self.check(quiet: true) }
-        t.tolerance = 3600
-        RunLoop.main.add(t, forMode: .common)
-        timer = t
+        for (every, f) in [(6 * 3600.0, { self.check(quiet: true) }), (60.0, { self.tick() })] as [(Double, () -> Void)] {
+            let t = Timer(timeInterval: every, repeats: true) { _ in f() }
+            t.tolerance = every / 6
+            RunLoop.main.add(t, forMode: .common)
+            timers.append(t)
+        }
     }
 
     var available: Release? { if case .available(let r) = state { return r }; return nil }
@@ -35,34 +60,75 @@ final class Updater: ObservableObject {
         if !quiet { state = .checking }
         Task { @MainActor in
             do {
-                if let r = try await Self.latest(), Self.isNewer(r.version, than: Self.current) { state = .available(r) } else { state = .upToDate }
+                let r = try await fetch()
+                skipped = nil
+                if let r, Self.isNewer(r.version, than: Self.current) {
+                    state = .available(r)
+                    if !official, r.required(for: Self.current) { block() }
+                    else if !r.required(for: Self.current) { blocked = false }
+                    tick()
+                } else { state = .upToDate; blocked = false }
             } catch { state = quiet ? before : .failed(Self.text(.network), nil) }
         }
     }
 
-    func install(_ r: Release) {
+    /// Har daqiqada: kutayotgan yangilanishni o'zi o'rnatish mumkinmi.
+    func tick() {
+        guard official, let r = available, r.version != skipped, !Controller.shared.isOpen else { return }
+        if r.required(for: Self.current) { install(r, auto: true) }
+        else if Controller.shared.settings.autoUpdate, !Self.windowOpen, idle() >= Self.quietAfter { install(r, auto: true) }
+    }
+    static var windowOpen: Bool { NSApp.windows.contains { $0.isVisible && $0.styleMask.contains(.titled) } }
+
+    func install(_ r: Release, auto: Bool = false) {
+        if case .working = state { return }
         state = .working(r)
+        let must = r.required(for: Self.current), app = Bundle.main.bundleURL
         Task { @MainActor in
             do {
-                try await Self.downloadAndInstall(r, over: Bundle.main.bundleURL)
-                Self.relaunch(Bundle.main.bundleURL)
-            } catch { state = .failed(Self.text(error as? Failure ?? .network), r) }
+                try await Self.downloadAndInstall(r, over: app)
+                // Avtomatik yangilanish ishni bo'lmaydi: panel yoki sozlamalar yopilishini kutadi.
+                while auto, Controller.shared.isOpen || (!must && Self.windowOpen) { try? await Task.sleep(for: .seconds(1)) }
+                // Koddan yig'ilgan nusxaga berilgan ruxsat yangi imzoga o'tmaydi va ro'yxatda yoqilgandek ko'rinib qoladi.
+                if !official { Self.forgetAccess() }
+                restart(app, auto)
+            } catch {
+                let f = error as? Failure ?? .network
+                guard auto else { state = .failed(Self.text(f), r); return }
+                state = .available(r)
+                // Majburiy bo'lsa, tarmoq uzilishida keyingi daqiqada yana urinadi. Relizning o'zi buzuq bo'lsa, hech kim to'xtab qolmaydi.
+                if !must || f != .network { skipped = r.version }
+                if must, f == .location { state = .failed(Self.text(f), r); block() }
+            }
         }
     }
+    private func block() { blocked = true; RequiredUpdate.shared.show() }
 
     // MARK: Qadamlar
 
+    /// Relizdagi `update.json` o'qiladi: GitHub API bitta IP'ga soatiga 60 so'rov beradi, umumiy IP'li provayderda u tez tugaydi.
     static func latest() async throws -> Release? {
-        var q = URLRequest(url: URL(string: "https://api.github.com/repos/\(repo)/releases/latest")!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
-        q.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        if let d = try await get("https://github.com/\(repo)/releases/latest/download/update.json") { return manifest(d) }
+        // Bu fayl yo'q eski reliz.
+        return try await get("https://api.github.com/repos/\(repo)/releases/latest").flatMap(parse)
+    }
+    /// 404 bo'lsa nil.
+    private static func get(_ url: String) async throws -> Data? {
+        var q = URLRequest(url: URL(string: url)!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         q.setValue("PadDeck", forHTTPHeaderField: "User-Agent")
         let (d, resp) = try await URLSession.shared.data(for: q)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        if code == 404 { return nil } // hali birorta reliz yo'q
+        if code == 404 { return nil }
         guard code == 200 else { throw Failure.network }
-        return parse(d)
+        return d
     }
 
+    static func manifest(_ d: Data) -> Release? {
+        struct M: Decodable { var version: String; var minimum: String? }
+        guard let m = try? JSONDecoder().decode(M.self, from: d), numbers(m.version) != nil else { return nil }
+        let base = "https://github.com/\(repo)/releases"
+        return Release(version: m.version, zip: URL(string: "\(base)/download/v\(m.version)/\(asset)")!, page: URL(string: "\(base)/tag/v\(m.version)")!, minimum: m.minimum)
+    }
     static func parse(_ d: Data) -> Release? {
         struct A: Decodable { var name: String; var browser_download_url: URL }
         struct R: Decodable { var tag_name: String; var html_url: URL; var draft: Bool?; var prerelease: Bool?; var assets: [A] }
@@ -103,30 +169,36 @@ final class Updater: ObservableObject {
         try? p.run(); p.waitUntilExit()
         let new = work.appending(path: "PadDeck.app")
         guard p.terminationStatus == 0, fm.fileExists(atPath: new.path) else { throw Failure.unpack }
-        guard sameSignature(new, as: app) else { throw Failure.signature }
+        guard isOfficial(new) else { throw Failure.signature }
         // Imzodan KEYIN o'qiladi: Info.plist imzo bilan himoyalangan.
         let info = NSDictionary(contentsOf: new.appending(path: "Contents/Info.plist"))
         guard let v = info?["CFBundleShortVersionString"] as? String, isNewer(v, than: current) else { throw Failure.notNewer }
         do { _ = try fm.replaceItemAt(app, withItemAt: new) } catch { throw Failure.location }
     }
 
-    /// Yangi fayl butunmi va eski ilovaning imzo talabiga (identifikator + sertifikat) javob beradimi.
-    static func sameSignature(_ new: URL, as old: URL) -> Bool {
-        var a: SecStaticCode?, b: SecStaticCode?, req: SecRequirement?
-        guard SecStaticCodeCreateWithPath(old as CFURL, [], &a) == errSecSuccess, let a,
-              SecCodeCopyDesignatedRequirement(a, [], &req) == errSecSuccess, let req,
-              SecStaticCodeCreateWithPath(new as CFURL, [], &b) == errSecSuccess, let b else { return false }
+    /// Fayl butun va rasmiy sertifikat bilan imzolanganmi (scripts/build.sh dagi "PadDeck Local Signing").
+    static func isOfficial(_ app: URL) -> Bool {
+        var code: SecStaticCode?, req: SecRequirement?
+        let rule = "identifier \"uz.paddeck.app\" and certificate leaf = H\"5cfdf8e3c024928d33d63f5e45df3edd6fb3d955\""
+        guard SecRequirementCreateWithString(rule as CFString, [], &req) == errSecSuccess, let req,
+              SecStaticCodeCreateWithPath(app as CFURL, [], &code) == errSecSuccess, let code else { return false }
         let flags = SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSStrictValidate | kSecCSCheckNestedCode)
-        return SecStaticCodeCheckValidity(b, flags, req) == errSecSuccess
+        return SecStaticCodeCheckValidity(code, flags, req) == errSecSuccess
     }
 
-    /// Eski jarayon tugashini kutib, yangisini ochadi.
-    static func relaunch(_ app: URL) {
+    /// Eski jarayon tugashini kutib, yangisini ochadi. Avtomatik yangilanganda fokusni olmaydi.
+    static func relaunch(_ app: URL, background: Bool) {
         let p = Process()
         p.executableURL = URL(filePath: "/bin/sh")
-        p.arguments = ["-c", "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; exec /usr/bin/open \"$2\"", "sh", String(getpid()), app.path]
+        p.arguments = ["-c", "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; exec /usr/bin/open $3 \"$2\"", "sh", String(getpid()), app.path, background ? "-g" : ""]
         try? p.run()
         NSApp.terminate(nil)
+    }
+    private static func forgetAccess() {
+        let p = Process()
+        p.executableURL = URL(filePath: "/usr/bin/tccutil"); p.arguments = ["reset", "Accessibility", "uz.paddeck.app"]
+        p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
+        try? p.run(); p.waitUntilExit()
     }
 
     static func text(_ f: Failure) -> String {
@@ -149,6 +221,7 @@ struct UpdateBadge: View {
             case .available(let r):
                 Text(T("Yangi versiya: {0}", "Новая версия: {0}", "New version: {0}", r.version)).font(.callout.weight(.semibold))
                 action(T("Yangilash", "Обновить", "Update"), "arrow.down.circle.fill") { u.install(r) }
+                if !u.official { Text(Self.sourceNote).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
             case .working:
                 HStack(spacing: 8) { ProgressView().controlSize(.small); Text(T("Yangilanmoqda…", "Обновление…", "Updating…")).font(.callout) }
             case .failed(let why, let r):
@@ -168,6 +241,9 @@ struct UpdateBadge: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.vertical, 12)
     }
+    static var sourceNote: String {
+        T("Bu nusxa koddan yig‘ilgan. O‘rniga rasmiy versiya o‘rnatiladi, keyin Universal kirish ruxsatini qayta yoqasiz.", "Эта копия собрана из исходников. Её заменит официальная версия, после чего нужно снова включить «Универсальный доступ».", "This copy was built from source. The official version replaces it, then Accessibility has to be turned on again.")
+    }
     private func action(_ t: String, _ icon: String, _ f: @escaping () -> Void) -> some View {
         // Tizim uslubi faol bo'lmagan oynada tugmani o'chirilgandek ko'rsatadi, shuning uchun rang o'zimizniki.
         Button(action: f) {
@@ -182,3 +258,50 @@ struct UpdateBadge: View {
     static func preview(_ s: Updater.State) -> Updater { let u = Updater(); u.set(s); return u }
 }
 extension Updater { fileprivate func set(_ s: State) { state = s } }
+
+/// Majburiy yangilanish oynasi: faqat ilova o'zini yangilay olmaganda chiqadi (koddan yig'ilgan yoki Applications'da bo'lmagan nusxa).
+struct RequiredUpdateView: View {
+    @ObservedObject var u: Updater
+    var body: some View {
+        VStack(spacing: 14) {
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 76, height: 76)
+            Text(T("Yangilash kerak", "Нужно обновить", "Update required")).font(.title2.bold())
+            switch u.state {
+            case .available(let r), .failed(_, let r?):
+                Text(T("PadDeck ishlashda davom etishi uchun {0} versiyasini o‘rnating.", "Чтобы PadDeck продолжил работать, установите версию {0}.", "Install version {0} to keep using PadDeck.", r.version))
+                if !u.official { Text(UpdateBadge.sourceNote).font(.callout).foregroundStyle(.secondary) }
+                if case .failed(let why, _) = u.state { Text(why).font(.callout).foregroundStyle(.orange) }
+                Button { u.install(r) } label: {
+                    Text(T("Yangilash", "Обновить", "Update")).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity).frame(height: 44).background(Capsule().fill(Color.blue)).contentShape(Capsule())
+                }.buttonStyle(.plain).keyboardShortcut(.defaultAction)
+                Button(T("GitHub’dan yuklash", "Скачать с GitHub", "Get it from GitHub")) { NSWorkspace.shared.open(r.page) }.buttonStyle(.plain).foregroundStyle(.tint)
+            default:
+                ProgressView().controlSize(.small)
+                Text(T("Yangilanmoqda…", "Обновление…", "Updating…")).foregroundStyle(.secondary)
+            }
+        }
+        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        .padding(28).padding(.top, 6).frame(width: 400)
+        .environment(\.layoutDirection, Lang.current.rightToLeft ? .rightToLeft : .leftToRight)
+    }
+}
+
+final class RequiredUpdate {
+    static let shared = RequiredUpdate()
+    private var window: NSWindow?
+    static func makeWindow(_ u: Updater) -> NSWindow {
+        let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
+        w.title = "PadDeck"; w.titleVisibility = .hidden; w.titlebarAppearsTransparent = true
+        w.isReleasedWhenClosed = false; w.isMovableByWindowBackground = true; w.level = .floating
+        w.collectionBehavior = [.moveToActiveSpace]
+        w.contentViewController = NSHostingController(rootView: RequiredUpdateView(u: u))
+        return w
+    }
+    /// Yozayotgan odamning klaviaturasini tortib olmaydi.
+    func show(front: Bool = false) {
+        if window == nil { window = Self.makeWindow(.shared); window?.center() }
+        if front { window?.makeKeyAndOrderFront(nil); NSApp.activate() } else { window?.orderFrontRegardless() }
+    }
+    func hide() { window?.orderOut(nil) }
+}

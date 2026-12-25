@@ -53,11 +53,29 @@ PadDeck asks for your language on first launch: English, O‘zbekcha, Русск
 
 > **Why the warning?** The app hasn’t gone through Apple’s paid notarization. The source code is right here: read it, or build the app yourself.
 
-**Updates:** when a new version is out, an **Update** button appears at the bottom left of PadDeck’s settings.
+### Install with an AI agent
+
+Give this repository’s link to an agent that can run commands on your Mac, such as Claude Code or Codex, and ask it to install PadDeck. A regular chat can only explain the steps.
+
+**For the agent:** install the signed release below rather than building from source, so that updates keep working. PadDeck needs an Apple Silicon Mac with macOS 26 or later. If PadDeck is already running, quit it first.
+
+```bash
+curl -fL -o /tmp/PadDeck.zip https://github.com/PadDeck/PadDeck/releases/latest/download/PadDeck.zip
+ditto -x -k /tmp/PadDeck.zip /Applications
+open /Applications/PadDeck.app
+```
+
+Then ask the user to turn **PadDeck** on in **System Settings → Privacy & Security → Accessibility**. Only they can do that.
+
+## Updates
+
+PadDeck checks for a new version by itself and installs it while your Mac is idle. You can turn this off in **Settings → General**.
+
+Occasionally a version is **required**, for example to fix a serious bug. It installs right away, even with automatic updates off. A copy built from source stops until you replace it with the official version, which takes one click.
 
 ## Privacy
 
-PadDeck needs Accessibility access to notice when you press the chosen key and to hold the pointer still. It doesn’t save what you type or send it anywhere. It connects to the internet only to check GitHub for a new version.
+PadDeck needs Accessibility access to notice when you press the chosen key and to hold the pointer still. It doesn’t save what you type or send it anywhere. It connects to the internet only to check GitHub for a new version and download it.
 
 ---
 
@@ -72,7 +90,7 @@ dist/PadDeck.app/Contents/MacOS/PadDeck --selftest          # volume, brightness
 dist/PadDeck.app/Contents/MacOS/PadDeck --selftest --e2e    # with real system events; keep your hands off the trackpad
 ```
 
-A copy you build yourself has a different signature, so it can’t update from inside the app: run `git pull` and build again.
+A copy you build yourself has a different signature, so it doesn’t update by itself: run `git pull` and build again, or click **Update** in the settings to switch to the official version.
 
 PadDeck uses private Apple APIs for the trackpad, brightness and Mission Control, so a major macOS update may require a fix.
 

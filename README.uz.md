@@ -53,11 +53,29 @@ Til birinchi ochilishda so‘raladi: O‘zbekcha, Русский, English, Türk
 
 > **Nega ogohlantirish chiqadi?** Ilova Apple’ning pullik tekshiruvidan (notarizatsiya) o‘tmagan. Kodi shu yerda ochiq: xohlasangiz o‘qing yoki o‘zingiz yig‘ing.
 
-**Yangilanish:** yangi versiya chiqsa, ilova sozlamalarining chap pastida **Yangilash** tugmasi paydo bo‘ladi.
+### AI yordamida o‘rnatish
+
+Shu repo havolasini kompyuteringizda buyruq bajara oladigan AI’ga (masalan, Claude Code yoki Codex) tashlang va PadDeck’ni o‘rnatib berishini so‘rang. Oddiy chat faqat qadamlarni tushuntirib beradi.
+
+**AI uchun:** koddan yig‘mang, quyidagi imzolangan tayyor versiyani o‘rnating, shunda yangilanishlar ishlaydi. Apple Silicon va macOS 26 yoki yangirog‘i kerak. PadDeck ishlab turgan bo‘lsa, avval uni yoping.
+
+```bash
+curl -fL -o /tmp/PadDeck.zip https://github.com/PadDeck/PadDeck/releases/latest/download/PadDeck.zip
+ditto -x -k /tmp/PadDeck.zip /Applications
+open /Applications/PadDeck.app
+```
+
+Keyin foydalanuvchidan **Tizim sozlamalari → Maxfiylik va xavfsizlik → Universal kirish** bo‘limida **PadDeck**’ni yoqishini so‘rang. Buni faqat uning o‘zi qila oladi.
+
+## Yangilanish
+
+PadDeck yangi versiyani o‘zi tekshiradi va Mac bo‘sh turganda o‘rnatadi. Buni **Sozlamalar → Umumiy** bo‘limida o‘chirsa bo‘ladi.
+
+Ba’zan versiya **majburiy** bo‘ladi, masalan, jiddiy xato tuzatilganda. U avtomatik yangilash o‘chiq bo‘lsa ham darhol o‘rnatiladi. Koddan yig‘ilgan nusxa esa rasmiy versiyaga almashtirilmaguncha to‘xtab turadi, buning uchun bitta tugmani bosish kifoya.
 
 ## Maxfiylik
 
-Universal kirish ruxsati tanlangan tugma bosilganini bilish va kursorni to‘xtatib turish uchun kerak. PadDeck yozganlaringizni saqlamaydi va hech qayerga yubormaydi. Internetga faqat GitHub’dan yangi versiyani tekshirish uchun chiqadi.
+Universal kirish ruxsati tanlangan tugma bosilganini bilish va kursorni to‘xtatib turish uchun kerak. PadDeck yozganlaringizni saqlamaydi va hech qayerga yubormaydi. Internetga faqat GitHub’dan yangi versiyani tekshirish va yuklash uchun chiqadi.
 
 ---
 
@@ -72,7 +90,7 @@ dist/PadDeck.app/Contents/MacOS/PadDeck --selftest          # ovoz, yorqinlik, p
 dist/PadDeck.app/Contents/MacOS/PadDeck --selftest --e2e    # haqiqiy tizim hodisalari bilan
 ```
 
-O‘zingiz yig‘gan nusxaning imzosi boshqa, shuning uchun u ilova ichidan yangilanmaydi: `git pull` qilib qayta yig‘ing.
+O‘zingiz yig‘gan nusxaning imzosi boshqa, shuning uchun u o‘zi yangilanmaydi: `git pull` qilib qayta yig‘ing yoki sozlamalarda **Yangilash**’ni bosib rasmiy versiyaga o‘ting.
 
 Trackpad, yorqinlik va Mission Control uchun Apple’ning ochiq bo‘lmagan API’lari ishlatilgan: katta macOS yangilanishidan keyin tuzatish kerak bo‘lishi mumkin.
 

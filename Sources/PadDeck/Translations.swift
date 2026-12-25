@@ -4,6 +4,11 @@ enum Translations {
     static let table: [Lang: [String: String]] = [.tr: tr, .kk: kk, .es: es, .de: de, .fr: fr, .pt: pt, .it: it, .zh: zh, .ja: ja, .ko: ko, .ar: ar, .hi: hi]
 
     private static let tr: [String: String] = [
+        "Update automatically": "Otomatik güncelle",
+        "New versions install by themselves while your Mac is idle.": "Yeni sürümler Mac’iniz boştayken kendiliğinden yüklenir.",
+        "Update required": "Güncelleme gerekli",
+        "Install version {0} to keep using PadDeck.": "PadDeck’i kullanmaya devam etmek için {0} sürümünü yükleyin.",
+        "This copy was built from source. The official version replaces it, then Accessibility has to be turned on again.": "Bu kopya kaynak koddan derlendi. Yerine resmî sürüm yüklenir, ardından Erişilebilirlik iznini yeniden açmanız gerekir.",
         "This device has no volume control": "Bu aygıtta ses denetimi yok",
         "Built-in display not found": "Yerleşik ekran bulunamadı",
         "Shape not recognised": "Şekil tanınmadı",
@@ -173,6 +178,11 @@ enum Translations {
     ]
 
     private static let kk: [String: String] = [
+        "Update automatically": "Автоматты түрде жаңарту",
+        "New versions install by themselves while your Mac is idle.": "Жаңа нұсқа Mac бос тұрғанда өзі орнатылады.",
+        "Update required": "Жаңарту қажет",
+        "Install version {0} to keep using PadDeck.": "PadDeck жұмысын жалғастыруы үшін {0} нұсқасын орнатыңыз.",
+        "This copy was built from source. The official version replaces it, then Accessibility has to be turned on again.": "Бұл көшірме бастапқы кодтан жиналған. Орнына ресми нұсқа орнатылады, содан кейін «Әмбебап қолжетімділік» рұқсатын қайта қосасыз.",
         "This device has no volume control": "Бұл құрылғыда дыбыс реттегіші жоқ",
         "Built-in display not found": "Кірістірілген экран табылмады",
         "Shape not recognised": "Пішін танылмады",
@@ -342,6 +352,11 @@ enum Translations {
     ]
 
     private static let es: [String: String] = [
+        "Update automatically": "Actualizar automáticamente",
+        "New versions install by themselves while your Mac is idle.": "Las versiones nuevas se instalan solas cuando no usas el Mac.",
+        "Update required": "Actualización obligatoria",
+        "Install version {0} to keep using PadDeck.": "Instala la versión {0} para seguir usando PadDeck.",
+        "This copy was built from source. The official version replaces it, then Accessibility has to be turned on again.": "Esta copia se compiló desde el código fuente. La versión oficial la sustituye y después hay que volver a activar Accesibilidad.",
         "This device has no volume control": "Este dispositivo no tiene control de volumen",
         "Built-in display not found": "No se encontró la pantalla integrada",
         "Shape not recognised": "Figura no reconocida",
@@ -511,6 +526,11 @@ enum Translations {
     ]
 
     private static let de: [String: String] = [
+        "Update automatically": "Automatisch aktualisieren",
+        "New versions install by themselves while your Mac is idle.": "Neue Versionen installieren sich von selbst, wenn der Mac nicht benutzt wird.",
+        "Update required": "Update erforderlich",
+        "Install version {0} to keep using PadDeck.": "Installiere Version {0}, um PadDeck weiter zu nutzen.",
+        "This copy was built from source. The official version replaces it, then Accessibility has to be turned on again.": "Diese Kopie wurde aus dem Quellcode erstellt. Die offizielle Version ersetzt sie, danach muss „Bedienungshilfen“ erneut aktiviert werden.",
         "This device has no volume control": "Dieses Gerät hat keine Lautstärkeregelung",
         "Built-in display not found": "Integriertes Display nicht gefunden",
         "Shape not recognised": "Form nicht erkannt",
@@ -680,6 +700,11 @@ enum Translations {
     ]
 
     private static let fr: [String: String] = [
+        "Update automatically": "Mettre à jour automatiquement",
+        "New versions install by themselves while your Mac is idle.": "Les nouvelles versions s’installent seules quand le Mac est inactif.",
+        "Update required": "Mise à jour requise",
+        "Install version {0} to keep using PadDeck.": "Installez la version {0} pour continuer à utiliser PadDeck.",
+        "This copy was built from source. The official version replaces it, then Accessibility has to be turned on again.": "Cette copie a été compilée depuis le code source. La version officielle la remplace, puis il faut réactiver Accessibilité.",
         "This device has no volume control": "Cet appareil n’a pas de réglage de volume",
         "Built-in display not found": "Écran intégré introuvable",
         "Shape not recognised": "Forme non reconnue",
@@ -849,6 +874,11 @@ enum Translations {
     ]
 
     private static let pt: [String: String] = [
+        "Update automatically": "Atualizar automaticamente",
+        "New versions install by themselves while your Mac is idle.": "As novas versões são instaladas sozinhas quando o Mac está ocioso.",
+        "Update required": "Atualização obrigatória",
+        "Install version {0} to keep using PadDeck.": "Instale a versão {0} para continuar usando o PadDeck.",
+        "This copy was built from source. The official version replaces it, then Accessibility has to be turned on again.": "Esta cópia foi compilada a partir do código-fonte. A versão oficial a substitui e depois é preciso ativar Acessibilidade novamente.",
         "This device has no volume control": "Este dispositivo não tem controle de volume",
         "Built-in display not found": "Tela integrada não encontrada",
         "Shape not recognised": "Forma não reconhecida",
@@ -1018,6 +1048,11 @@ enum Translations {
     ]
 
     private static let it: [String: String] = [
+        "Update automatically": "Aggiorna automaticamente",
+        "New versions install by themselves while your Mac is idle.": "Le nuove versioni si installano da sole quando il Mac è inattivo.",
+        "Update required": "Aggiornamento richiesto",
+        "Install version {0} to keep using PadDeck.": "Installa la versione {0} per continuare a usare PadDeck.",
+        "This copy was built from source. The official version replaces it, then Accessibility has to be turned on again.": "Questa copia è stata compilata dal codice sorgente. La versione ufficiale la sostituisce, poi va riattivata l’Accessibilità.",
         "This device has no volume control": "Questo dispositivo non ha il controllo del volume",
         "Built-in display not found": "Schermo integrato non trovato",
         "Shape not recognised": "Forma non riconosciuta",
@@ -1187,6 +1222,11 @@ enum Translations {
     ]
 
     private static let zh: [String: String] = [
+        "Update automatically": "自动更新",
+        "New versions install by themselves while your Mac is idle.": "新版本会在 Mac 空闲时自动安装。",
+        "Update required": "需要更新",
+        "Install version {0} to keep using PadDeck.": "请安装 {0} 版本以继续使用 PadDeck。",
+        "This copy was built from source. The official version replaces it, then Accessibility has to be turned on again.": "此副本由源代码构建。官方版本将替换它，之后需要重新开启“辅助功能”权限。",
         "This device has no volume control": "此设备无法调节音量",
         "Built-in display not found": "未找到内建显示器",
         "Shape not recognised": "未能识别手势形状",
@@ -1356,6 +1396,11 @@ enum Translations {
     ]
 
     private static let ja: [String: String] = [
+        "Update automatically": "自動でアップデート",
+        "New versions install by themselves while your Mac is idle.": "新しいバージョンは Mac の未使用時に自動でインストールされます。",
+        "Update required": "アップデートが必要です",
+        "Install version {0} to keep using PadDeck.": "PadDeck を使い続けるには、バージョン {0} をインストールしてください。",
+        "This copy was built from source. The official version replaces it, then Accessibility has to be turned on again.": "このコピーはソースコードからビルドされています。公式版に置き換えたあと、「アクセシビリティ」をもう一度オンにしてください。",
         "This device has no volume control": "このデバイスは音量を調整できません",
         "Built-in display not found": "内蔵ディスプレイが見つかりません",
         "Shape not recognised": "図形を認識できませんでした",
@@ -1525,6 +1570,11 @@ enum Translations {
     ]
 
     private static let ko: [String: String] = [
+        "Update automatically": "자동 업데이트",
+        "New versions install by themselves while your Mac is idle.": "새 버전은 Mac을 사용하지 않을 때 자동으로 설치됩니다.",
+        "Update required": "업데이트 필요",
+        "Install version {0} to keep using PadDeck.": "PadDeck을 계속 사용하려면 {0} 버전을 설치하세요.",
+        "This copy was built from source. The official version replaces it, then Accessibility has to be turned on again.": "이 앱은 소스 코드로 빌드되었습니다. 공식 버전으로 교체한 뒤 손쉬운 사용 권한을 다시 켜야 합니다.",
         "This device has no volume control": "이 기기에서는 음량을 조절할 수 없습니다",
         "Built-in display not found": "내장 디스플레이를 찾을 수 없습니다",
         "Shape not recognised": "모양을 인식하지 못했습니다",
@@ -1694,6 +1744,11 @@ enum Translations {
     ]
 
     private static let ar: [String: String] = [
+        "Update automatically": "التحديث تلقائيًا",
+        "New versions install by themselves while your Mac is idle.": "تُثبَّت الإصدارات الجديدة تلقائيًا عندما يكون جهاز Mac خاملًا.",
+        "Update required": "التحديث مطلوب",
+        "Install version {0} to keep using PadDeck.": "ثبّت الإصدار {0} لمواصلة استخدام PadDeck.",
+        "This copy was built from source. The official version replaces it, then Accessibility has to be turned on again.": "بُنيت هذه النسخة من الشيفرة المصدرية. سيحل الإصدار الرسمي محلها، ثم يجب تفعيل إذن تسهيلات الاستخدام من جديد.",
         "This device has no volume control": "لا يدعم هذا الجهاز التحكم في مستوى الصوت",
         "Built-in display not found": "لم يتم العثور على الشاشة المدمجة",
         "Shape not recognised": "لم يتم التعرف على الشكل",
@@ -1863,6 +1918,11 @@ enum Translations {
     ]
 
     private static let hi: [String: String] = [
+        "Update automatically": "अपने आप अपडेट करें",
+        "New versions install by themselves while your Mac is idle.": "Mac खाली होने पर नए संस्करण अपने आप इंस्टॉल हो जाते हैं।",
+        "Update required": "अपडेट ज़रूरी है",
+        "Install version {0} to keep using PadDeck.": "PadDeck का उपयोग जारी रखने के लिए संस्करण {0} इंस्टॉल करें।",
+        "This copy was built from source. The official version replaces it, then Accessibility has to be turned on again.": "यह कॉपी सोर्स कोड से बनाई गई है। आधिकारिक संस्करण इसकी जगह लेगा, फिर ऐक्सेसिबिलिटी की अनुमति दोबारा चालू करनी होगी।",
         "This device has no volume control": "इस डिवाइस में वॉल्यूम नियंत्रण नहीं है",
         "Built-in display not found": "अंतर्निहित डिस्प्ले नहीं मिला",
         "Shape not recognised": "आकृति की पहचान नहीं हुई",

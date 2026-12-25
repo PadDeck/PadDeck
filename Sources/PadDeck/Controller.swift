@@ -54,7 +54,7 @@ final class Controller: ObservableObject {
     func refresh() {
         let t = AXIsProcessTrusted()
         if t != trusted { trusted = t }
-        if t, settings.enabled { if !tap.isRunning { tap.stop(); _ = tap.start() } } else { tap.stop() }
+        if t, settings.enabled, !Updater.shared.blocked { if !tap.isRunning { tap.stop(); _ = tap.start() } } else { tap.stop() }
         if tap.isRunning != running { running = tap.isRunning }
         if touchpads != Touchpad.shared.deviceCount { touchpads = Touchpad.shared.deviceCount }
         let l = SMAppService.mainApp.status

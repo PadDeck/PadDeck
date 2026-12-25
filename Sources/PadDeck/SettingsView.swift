@@ -116,6 +116,12 @@ struct SettingsView: View {
             if c.loginStatus == .requiresApproval {
                 Text(T("Tizim sozlamalari → Kirish obyektlarida tasdiqlang.", "Подтвердите в Системных настройках → Объекты входа.", "Approve it in System Settings → Login Items.")).font(.callout).foregroundStyle(.orange)
             }
+            if updater.official {
+                Toggle(isOn: $c.settings.autoUpdate) {
+                    Text(T("Avtomatik yangilash", "Обновлять автоматически", "Update automatically"))
+                    Text(T("Yangi versiya Mac bo‘sh turganda o‘zi o‘rnatiladi.", "Новая версия установится сама, когда Mac не используется.", "New versions install by themselves while your Mac is idle."))
+                }
+            }
             if let e = c.loginError { Text(e).font(.callout).foregroundStyle(.red) }
         } footer: {
             Text(holdHint)

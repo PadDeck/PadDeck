@@ -22,6 +22,7 @@ enum SelfTest {
         RunLoop.main.add(Timer(timeInterval: 0.1, repeats: false) { _ in
             if CommandLine.arguments.contains("--e2e") { endToEnd() }
             else if let i = CommandLine.arguments.firstIndex(of: "--install-zip"), CommandLine.arguments.count > i + 2 { installZip(CommandLine.arguments[i + 1], CommandLine.arguments[i + 2]) }
+            else if let i = CommandLine.arguments.firstIndex(of: "--update-flow"), CommandLine.arguments.count > i + 1 { updateFlow(CommandLine.arguments[i + 1]) }
             else if CommandLine.arguments.contains("--shots") { shots(outDir) }
             else { body(outDir) }
             print(fails == 0 ? "SELFTEST O'TDI" : "SELFTEST: \(fails) XATO"); exit(fails == 0 ? 0 : 1)
@@ -129,6 +130,10 @@ enum SelfTest {
             w.isReleasedWhenClosed = false; w.contentView = NSHostingView(rootView: UpdateBadge(u: UpdateBadge.preview(st)))
             w.orderFrontRegardless(); spin(0.3); capture(w, dir, "yangilash-" + n); w.orderOut(nil)
         }
+        for l in langs { for (n, st) in [("", .available(r)), ("-xato", .failed(Updater.text(.location), r)), ("-jarayon", .working(r))] as [(String, Updater.State)] where n.isEmpty || l == .uz {
+            Lang.current = l; let u = UpdateBadge.preview(st); u.official = false
+            let w = RequiredUpdate.makeWindow(u); w.orderFrontRegardless(); spin(0.4); capture(w, dir, "majburiy-\(l.rawValue)\(n)"); w.orderOut(nil)
+        } }
         for lang in langs { Controller.shared.settings.lang = lang; Lang.current = lang; for p in Page.allCases {
             let w = AppDelegate.makeWindow(page: p)
             w.orderFrontRegardless(); spin(0.6); capture(w, dir, "settings-\(lang.rawValue)-" + p.rawValue); w.orderOut(nil)
@@ -191,6 +196,48 @@ enum SelfTest {
         let old = NSDictionary(contentsOfFile: app + "/Contents/Info.plist")?["CFBundleShortVersionString"] as? String ?? "0"
         do { try Updater.install(zip: URL(filePath: zip), over: URL(filePath: app), current: old); print("natija: o'rnatildi") }
         catch { print("natija: \(error)") }
+    }
+
+    /// `--selftest --update-flow <holat>`: VERSION=1.2.1 bilan yig'ilgan nusxada haqiqiy 1.2.2 relizigacha yangilanish.
+    /// Qayta ishga tushirish o'rniga qayd etiladi. Nusxaning o'zi almashadi, shuning uchun vaqtinchalik papkada yurgiziladi.
+    private static func updateFlow(_ mode: String) {
+        setvbuf(stdout, nil, _IONBF, 0)
+        let u = Updater.shared, c = Controller.shared; c.persists = false; c.settings = Settings()
+        let must = mode.hasPrefix("majburiy"), app = Bundle.main.bundleURL
+        var restarts: [Bool] = [], idle = 0.0
+        u.restart = { _, bg in restarts.append(bg) }; u.idle = { idle }
+        u.fetch = { Updater.manifest(Data(#"{"version":"1.2.2"\#(must ? #","minimum":"1.2.2""# : "")}"#.utf8)) }
+        func version() -> String { NSDictionary(contentsOf: app.appending(path: "Contents/Info.plist"))?["CFBundleShortVersionString"] as? String ?? "?" }
+        func wait(_ s: Double, _ ok: () -> Bool) -> Bool { let t = Date(); while !ok(), Date().timeIntervalSince(t) < s { spin(0.1) }; return ok() }
+        check(Updater.current == "1.2.1" && app.path.contains("/scratchpad/"), "sinov nusxasi")
+        check(u.official == !mode.hasSuffix("kod"), "rasmiy imzo: \(u.official)")
+        if mode == "ochirilgan" { c.settings.autoUpdate = false; idle = 999 }
+        if mode == "panel" { idle = 999; c.open() }
+        u.check(quiet: true)
+        check(wait(20) { u.state != .checking && u.state != .idle }, "reliz topildi")
+        switch mode {
+        case "jim":
+            spin(1); check(u.available != nil && restarts.isEmpty, "Mac band paytda kutadi")
+            idle = 61; u.tick(); check(wait(60) { !restarts.isEmpty }, "bo'sh paytda o'zi yangilandi"); check(restarts == [true], "fokusni olmaydi")
+        case "panel":
+            spin(1); u.tick(); check(u.available != nil && version() == "1.2.1", "panel ochiq paytda boshlanmaydi")
+            c.close(); u.tick(); check(wait(60) { !restarts.isEmpty }, "panel yopilgach yangilandi")
+        case "ochirilgan", "jim-kod":
+            idle = 999; u.tick(); spin(4); check(u.available != nil && restarts.isEmpty && version() == "1.2.1" && !u.blocked, "o'zi yangilanmaydi va to'xtamaydi"); return
+        case "majburiy":
+            check(wait(60) { !restarts.isEmpty } && !u.blocked, "majburiysi kutmasdan yangilandi")
+        case "majburiy-kod":
+            check(u.blocked && Updater.windowOpen && restarts.isEmpty, "koddan yig'ilgani to'xtadi, oyna chiqdi")
+            check(!c.tap.isRunning, "panel tugmasi ishlamaydi")
+        case "majburiy-joy":
+            // Yozib bo'lmaydigan papka: o'zi yangilana olmaydi, shuning uchun to'xtaydi va oynada sababini aytadi.
+            check(wait(60) { u.blocked } && Updater.windowOpen && restarts.isEmpty && version() == "1.2.1", "o'rnatib bo'lmasa to'xtadi, oyna chiqdi")
+            check(c.trusted && !c.tap.isRunning, "ruxsat bor, lekin panel tugmasi ishlamaydi")
+            u.fetch = { Updater.manifest(Data(#"{"version":"1.2.2"}"#.utf8)) }; u.check(quiet: true)
+            check(wait(20) { !u.blocked } && c.tap.isRunning, "talab olib tashlansa yana ishlaydi"); c.shutdown()
+        default: check(false, "noma'lum holat")
+        }
+        if !mode.hasPrefix("majburiy-") { check(version() == "1.2.2" && Updater.isOfficial(app), "yangi versiya joyida: \(version())") }
     }
 
     /// Har bir tugma varianti o'zida ochiladi, boshqalarida ochilmaydi.
@@ -266,6 +313,14 @@ enum SelfTest {
         }
         check(rel("v1.2.0", "https://github.com/a/PadDeck.zip")?.version == "1.2.0", "reliz o'qiladi")
         check(rel("v1.2.0", "https://evil.com/PadDeck.zip") == nil && rel("beta", "https://github.com/a") == nil && rel("v2", "https://github.com/a", "\"draft\":true,") == nil, "begona yoki qoralama reliz rad etiladi")
+        func man(_ json: String) -> Updater.Release? { Updater.manifest(Data(json.utf8)) }
+        let plain = man(#"{"version":"1.4.0"}"#), must = man(#"{"version":"1.4.0","minimum":"1.3.0"}"#)
+        check(plain?.zip.absoluteString == "https://github.com/PadDeck/PadDeck/releases/download/v1.4.0/PadDeck.zip" && plain?.required(for: "1.0") == false, "update.json o'qiladi, talabsiz reliz majburiy emas")
+        check(must?.required(for: "1.2.9") == true && must?.required(for: "1.3.0") == false && must?.required(for: "1.10") == false, "majburiy yangilanish faqat eski versiyalarga")
+        check(man(#"{"version":"1.4.0","minimum":"9.0"}"#)?.required(for: "1.2") == false && man(#"{"version":"1.4.0","minimum":"x"}"#)?.required(for: "1.2") == false, "bajarib bo'lmaydigan talab hech kimni to'xtatmaydi")
+        check(man(#"{"version":"../../evil"}"#) == nil && man("<html>") == nil, "buzuq update.json rad etiladi")
+        check(partial?.autoUpdate == true, "eski foydalanuvchida avtomatik yangilash yoqiq")
+        check(!Updater.isOfficial(URL(filePath: "/System/Applications/Notes.app")), "begona ilova rasmiy hisoblanmaydi")
         let day = 86_400.0, now = Date()
         check(!DonateReminder.isDue(opens: 1, last: nil, now: now) && DonateReminder.isDue(opens: 2, last: nil, now: now), "donat oynasi birinchi ochilishda chiqmaydi, ikkinchisida chiqadi")
         check(DonateReminder.nextCount(0, launchedBefore: false) == 1 && DonateReminder.nextCount(1, launchedBefore: true) == 2 && DonateReminder.nextCount(0, launchedBefore: true) == 2, "ochilishlar sanaladi")

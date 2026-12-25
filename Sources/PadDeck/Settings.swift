@@ -117,6 +117,7 @@ struct Settings: Codable, Equatable {
     var trigger = TriggerKey.rightCommand
     var showMap = true
     var showInDock = true
+    var autoUpdate = true
     var style = PadStyle.tomchiB
     var color = PadColor.asl
     var zones: Set<String> = Set(Zone.allCases.map(\.rawValue))
@@ -148,6 +149,7 @@ struct Settings: Codable, Equatable {
         enabled = get(.enabled, d.enabled); trigger = get(.trigger, d.trigger)
         style = get(.style, d.style); color = get(.color, d.color)
         showMap = get(.showMap, d.showMap); showInDock = get(.showInDock, d.showInDock); zones = get(.zones, d.zones)
+        autoUpdate = get(.autoUpdate, d.autoUpdate)
         sensitivity = min(2, max(0.5, get(.sensitivity, d.sensitivity)))
         absoluteLevels = get(.absoluteLevels, d.absoluteLevels); seekMode = get(.seekMode, d.seekMode)
         let b = get(.buttons, d.buttons); buttons = b.count == 5 ? b : d.buttons

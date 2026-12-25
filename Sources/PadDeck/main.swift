@@ -39,7 +39,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        if !Welcome.shared.front() { showSettings(); DonateReminder.shared.opened(after: 1) }
+        if Updater.shared.blocked { RequiredUpdate.shared.show(front: true) }
+        else if !Welcome.shared.front() { showSettings(); DonateReminder.shared.opened(after: 1) }
         return false
     }
     func applicationWillTerminate(_ n: Notification) { Controller.shared.shutdown() }
@@ -47,7 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     func menuNeedsUpdate(_ m: NSMenu) {
         let c = Controller.shared
         m.removeAllItems()
-        let s = !c.trusted ? T("Ruxsat kerak", "Нужен доступ", "Permission needed") : !c.settings.enabled ? T("O‘chirilgan", "Выключено", "Off") : c.running ? T("Tayyor", "Готово", "Ready") + ": \(c.settings.trigger.title)" : T("Kutmoqda", "Ожидание", "Waiting")
+        let s = Updater.shared.blocked ? T("Yangilash kerak", "Нужно обновить", "Update required") : !c.trusted ? T("Ruxsat kerak", "Нужен доступ", "Permission needed") : !c.settings.enabled ? T("O‘chirilgan", "Выключено", "Off") : c.running ? T("Tayyor", "Готово", "Ready") + ": \(c.settings.trigger.title)" : T("Kutmoqda", "Ожидание", "Waiting")
         m.addItem(withTitle: s, action: nil, keyEquivalent: "")
         m.addItem(.separator())
         let t = m.addItem(withTitle: T("Yoqilgan", "Включено", "Enabled"), action: #selector(toggle), keyEquivalent: ""); t.target = self; t.state = c.settings.enabled ? .on : .off
@@ -61,7 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
     @objc private func toggle() { Controller.shared.settings.enabled.toggle() }
 
-    @objc private func update() { if let r = Updater.shared.available { showSettings(); Updater.shared.install(r) } }
+    @objc private func update() { if let r = Updater.shared.available { if Updater.shared.blocked { RequiredUpdate.shared.show(front: true) } else { showSettings() }; Updater.shared.install(r) } }
     @objc private func donate() { DonateReminder.shared.show(); NSApp.activate() }
 
     /// Matn maydonida ⌘C/⌘V, oynada ⌘W ishlashi uchun.
