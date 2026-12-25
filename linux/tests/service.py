@@ -143,4 +143,4 @@ for c in (e.KEY_BACKSPACE, e.KEY_ESC, e.KEY_ENTER): key(c, 1)
 try: srv.wait(2); ok(srv.returncode == 0, "Backspace+Esc+Enter stops the service")
 except subprocess.TimeoutExpired: ok(False, "Backspace+Esc+Enter stops the service"); srv.kill()
 for c in (e.KEY_BACKSPACE, e.KEY_ESC, e.KEY_ENTER): key(c, 0)
-print("ALL PASSED" if not fails else f"{fails} FAILED"); sys.exit(bool(fails))
+print("ALL PASSED" if not fails else f"{fails} FAILED", flush=True); os._exit(bool(fails))  # closing pretend devices at exit can hang with the evdev of Ubuntu 22.04

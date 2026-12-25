@@ -1,5 +1,5 @@
 """Opens the panel hundreds of times and leaves the settings open: memory must level off.   memory.py <paddeckd> <paddeck> <folder>"""
-import os, sys
+import atexit, os, sys
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "desktop.py")).read()
 exec(src[:src.index("# First start")])
 def rss(): return int(next(l for l in open(f"/proc/{a.pid}/status") if l.startswith("VmRSS")).split()[1]) // 1024
@@ -17,4 +17,4 @@ for _ in range(5):
 print(f"settings with a finger on the touchpad: {n}"); ok(n[-1] - n[1] < 40, "the live picture in the settings")
 sh(app, "--quit")
 for p in procs[::-1]: p.terminate()
-print("ALL PASSED" if not fails else f"{fails} FAILED"); sys.exit(bool(fails))
+print("ALL PASSED" if not fails else f"{fails} FAILED", flush=True); atexit._run_exitfuncs(); os._exit(bool(fails))

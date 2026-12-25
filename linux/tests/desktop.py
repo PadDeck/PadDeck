@@ -97,4 +97,4 @@ time.sleep(.5); ok(talking() and not os.path.exists(home + "/talker-broken"), "t
 log = home + "/.config/PadDeck/errors.log"; ok(not os.path.exists(log), "no errors were logged" + (": " + open(log).read()[:1500] if os.path.exists(log) else ""))
 if fails: print(open(home + "/log").read()[-1500:])
 for p in procs[::-1]: p.terminate()
-print("ALL PASSED" if not fails else f"{fails} FAILED"); sys.exit(bool(fails))
+print("ALL PASSED" if not fails else f"{fails} FAILED", flush=True); atexit._run_exitfuncs(); os._exit(bool(fails))

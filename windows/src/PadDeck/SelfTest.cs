@@ -28,7 +28,7 @@ static class SelfTest
         SendInput(1, &i, sizeof(INPUT));
     }
     static void Trigger(bool down) => Real(0xA3, down, true, 0x1D);
-    static unsafe void Mouse(int dx, int dy, uint flags = 1) { var i = new INPUT(); i.u.mi = new() { dx = dx, dy = dy, dwFlags = flags }; SendInput(1, &i, sizeof(INPUT)); }
+    static unsafe void Mouse(int dx, int dy, uint flags = 1, uint data = 0) { var i = new INPUT(); i.u.mi = new() { dx = dx, dy = dy, dwFlags = flags, mouseData = data }; SendInput(1, &i, sizeof(INPUT)); }
     static Task Wait(int ms) => Task.Delay(ms);
 
     static unsafe bool Sizes() => sizeof(HIDP_VALUE_CAPS) == 72 && sizeof(HIDP_CAPS) == 64 && sizeof(RID_DEVICE_INFO) == 32 && sizeof(RAWINPUTHEADER) == 24 && sizeof(RAWINPUTDEVICELIST) == 16 && sizeof(RAWINPUTDEVICE) == 16
@@ -153,9 +153,11 @@ static class SelfTest
         // With a separate mouse Ctrl+click and Ctrl+wheel must stay what they are everywhere.
         foreach (uint flag in (uint[])[2, 0x800])
         {
+            // The click of the round before may have landed on another window and taken the focus.
+            w.Activate(); box.Focus(); await Wait(300); Check(w.IsActive, "test window has the focus again");
             got.Clear(); Trigger(true); await Wait(700); bool open = c.IsOpen;
-            Mouse(0, 0, flag); await Wait(100);
-            Check(open && !c.IsOpen && got.Contains("+RightCtrl"), $"mouse {(flag == 2 ? "click" : "wheel")} gives Ctrl back: " + string.Join(" ", got));
+            Mouse(0, 0, flag, flag == 2 ? 0u : 120u); await Wait(200);
+            Check(open && !c.IsOpen && got.Contains("+RightCtrl"), $"mouse {(flag == 2 ? "click" : "wheel")} gives Ctrl back: opened {open}, still open {c.IsOpen}, " + string.Join(" ", got));
             if (flag == 2) Mouse(0, 0, 4);
             Trigger(false); await Wait(300); Check((GetAsyncKeyState(0xA3) & 0x8000) == 0, "and Ctrl is not stuck");
         }

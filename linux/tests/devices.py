@@ -1,5 +1,5 @@
 """What the system makes of our virtual keyboards: programs without rights must not be able to read what is typed.   devices.py <paddeckd>"""
-import os, socket, stat, subprocess, sys, time
+import atexit, os, socket, stat, subprocess, sys, time
 from evdev import AbsInfo, InputDevice, UInput, ecodes as e, list_devices
 A = lambda m: AbsInfo(0, 0, m, 0, 0, 30)
 kbd = UInput({e.EV_KEY: list(range(1, 200))}, name="Test keyboard", bustype=0x11)
@@ -16,4 +16,4 @@ try:
         fails += not good; print("  ok  " if good else "  FAIL", d.name, oct(m & 0o777), [l for l in o if l.startswith(("ID_INPUT", "TAGS"))])
 finally: p.terminate()
 if seen != 2: print("  FAIL", seen, "virtual keyboards"); fails += 1
-print("ALL PASSED" if not fails else f"{fails} FAILED"); sys.exit(bool(fails))
+print("ALL PASSED" if not fails else f"{fails} FAILED", flush=True); atexit._run_exitfuncs(); os._exit(bool(fails))

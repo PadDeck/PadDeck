@@ -124,4 +124,4 @@ while time.time() < end and len(fails) < 6:
 srv.terminate(); rc = srv.wait(timeout=5); err.seek(0); t = err.read()
 if "Sanitizer" in t or "runtime error" in t: bad("memory error"); print(t[:3000])
 if rc != 0: bad(f"exit code {rc}"); print(t[-1500:])
-print(f"{rounds} rounds", "ALL PASSED" if not fails else f"{len(fails)} FAILED"); sys.exit(bool(fails))
+print(f"{rounds} rounds", "ALL PASSED" if not fails else f"{len(fails)} FAILED", flush=True); atexit._run_exitfuncs(); os._exit(bool(fails))
