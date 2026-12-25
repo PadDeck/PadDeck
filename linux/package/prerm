@@ -3,5 +3,4 @@ set -e
 if [ "$1" = remove ]; then
     pkill -x paddeck 2>/dev/null || true
     if [ -d /run/systemd/system ]; then systemctl stop paddeck.service || true; fi
-    systemctl disable paddeck.service >/dev/null 2>&1 || true
 fi

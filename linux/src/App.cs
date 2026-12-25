@@ -23,6 +23,7 @@ sealed class App : Application
     static string Door => Path.Combine(Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR") ?? "/tmp", "paddeck-app.sock");
     static string[] arguments = [];
     static Socket? door;
+    static bool renewed;
 
     [STAThread]
     static int Main(string[] args)
@@ -36,7 +37,7 @@ sealed class App : Application
         door.Bind(new UnixDomainSocketEndPoint(Door)); door.Listen(4);
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log(e.ExceptionObject);
         try { return AppBuilder.Configure<App>().UsePlatformDetect().StartWithClassicDesktopLifetime(args, l => l.ShutdownMode = ShutdownMode.OnExplicitShutdown); }
-        finally { File.Delete(Door); }
+        finally { if (!renewed) File.Delete(Door); }
     }
     static bool Knock(string word)
     {
@@ -66,6 +67,7 @@ sealed class App : Application
         new Thread(Listen) { IsBackground = true }.Start();
         MakeTray();
         c.StatusChanged += FillTray;
+        c.StatusChanged += Renew;
         DispatcherTimer.Run(() => { AskSupport(false); return true; }, TimeSpan.FromHours(1));
         if (c.Settings.Language is null) { window = new WelcomeWindow(c); window.Closed += (_, _) => { window = null; Open(); }; window.Show(); }
         else if (!arguments.Contains("--background")) Open();
@@ -81,7 +83,8 @@ sealed class App : Application
                 using var s = door!.Accept(); var b = new byte[8]; int n = s.Receive(b);
                 Dispatcher.UIThread.Post(System.Text.Encoding.ASCII.GetString(b, 0, n) == "quit" ? () => life.Shutdown() : Open);
             }
-            catch (SocketException) { return; }
+            catch (SocketException) { Thread.Sleep(200); }
+            catch (ObjectDisposedException) { return; }
         }
     }
 
@@ -100,6 +103,18 @@ sealed class App : Application
         if (now) support.Activate();
     }
 
+    static readonly (DateTime, long) started = Stamp();
+    static (DateTime, long) Stamp() { var f = new FileInfo(Path.Combine(AppContext.BaseDirectory, "paddeck.dll")); return f.Exists ? (f.LastWriteTimeUtc, f.Length) : default; }
+    /// <summary>After an update the files on disk are no longer those of this program: it starts the new one and leaves. The service restarts then, so that is when to look.</summary>
+    void Renew()
+    {
+        if (!Autostart.Installed || !c.Link.Connected || c.IsOpen || Stamp() is var s && (s == started || s == default)) return;
+        c.StatusChanged -= Renew;
+        renewed = true; door?.Dispose(); File.Delete(Door);
+        Shell.Start(Environment.ProcessPath!, window is null ? ["--background"] : []);
+        life.Shutdown();
+    }
+
     void MakeTray()
     {
         tray = new TrayIcon { Icon = WindowLogo, ToolTipText = "PadDeck", IsVisible = true };
@@ -107,7 +122,8 @@ sealed class App : Application
         TrayIcon.SetIcons(this, [tray]);
         FillTray();
     }
-    public static string Status(Controller c) => !c.Link.Connected ? T("Xizmat ishlamayapti", "Служба не работает", "The service is not running") : c.Link.Pads == 0 ? T("Touchpad topilmadi", "Тачпад не найден", "No touchpad found") : T("Ulangan", "Подключён", "Connected");
+    public static string Status(Controller c) => !c.Link.Connected ? T("Xizmat ishlamayapti", "Служба не работает", "The service is not running") : c.Link.Pads == 0 ? T("Touchpad topilmadi", "Тачпад не найден", "No touchpad found")
+        : c.Settings.Enabled && c.Link.Taken <= 0 ? T("Klaviatura ulanmadi", "Клавиатура не подключена", "The keyboard is not connected") : T("Ulangan", "Подключён", "Connected");
     void FillTray()
     {
         if (tray is null) return;

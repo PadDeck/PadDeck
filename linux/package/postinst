@@ -1,12 +1,19 @@
 #!/bin/sh
 set -e
+# Remembers when the administrator has turned the service off.
+enable() {
+    if command -v deb-systemd-helper >/dev/null; then
+        deb-systemd-helper unmask paddeck.service >/dev/null || true
+        if deb-systemd-helper --quiet was-enabled paddeck.service; then deb-systemd-helper enable paddeck.service >/dev/null || true; else deb-systemd-helper update-state paddeck.service >/dev/null || true; fi
+    else systemctl enable paddeck.service >/dev/null 2>&1 || true; fi
+}
 if [ "$1" = configure ]; then
     modprobe uinput 2>/dev/null || true
     if [ -d /run/systemd/system ]; then
         systemctl daemon-reload || true
-        systemctl enable paddeck.service >/dev/null 2>&1 || true
+        enable
         systemctl restart paddeck.service || true
     else
-        systemctl enable paddeck.service >/dev/null 2>&1 || true
+        enable
     fi
 fi

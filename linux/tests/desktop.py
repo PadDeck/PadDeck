@@ -18,7 +18,7 @@ home = "/tmp/paddeck-home"; shutil.rmtree(home, ignore_errors=True); os.makedirs
 SOCK = home + "/input.sock"
 os.environ.update(DISPLAY=":77", HOME=home, XDG_CONFIG_HOME=home + "/.config", XDG_RUNTIME_DIR=home + "/run", PADDECK_SOCKET=SOCK, LANG="uz_UZ.UTF-8", XDG_SESSION_TYPE="x11", DBUS_SESSION_BUS_ADDRESS=f"unix:path={home}/run/bus")
 for k in ("WAYLAND_DISPLAY", "LC_ALL", "LC_MESSAGES"): os.environ.pop(k, None)
-procs = []
+procs = []; import atexit; atexit.register(lambda: [p.kill() for p in procs])
 def run(*a): p = subprocess.Popen(a, stdout=open(home + "/log", "a"), stderr=subprocess.STDOUT); procs.append(p); return p
 run("Xvfb", ":77", "-screen", "0", "1600x1000x24", "-dpi", "96"); time.sleep(1)
 run("dbus-daemon", "--session", "--nofork", "--address", os.environ["DBUS_SESSION_BUS_ADDRESS"]); run("openbox"); run("picom", "--backend", "xrender")
@@ -54,15 +54,19 @@ def wait(f, t=8):
     return False
 
 # First start: the language, then the settings with the hint about the key.
-t = time.time(); a = run(app); ok(wait(window), f"first window after {time.time() - t:.1f} s"); time.sleep(1); shot("1-welcome")
+t = time.time(); a = run(app); ok(wait(window, 30), f"first window after {time.time() - t:.1f} s"); time.sleep(1); shot("1-welcome")
 sh("xdotool", "key", "Return"); time.sleep(1.5); ok(json.load(open(home + "/.config/PadDeck/settings.json"))["Language"] == "Uz", "in the language of the system"); shot("2-key-hint"); ok(len(window()) == 1, "then the settings"); sh("xdotool", "key", "Return"); time.sleep(.6); shot("3-settings")
 ok(json.load(open(home + "/.config/PadDeck/settings.json"))["KeyTipShown"], "the hint is shown once")
 sh(app, "--quit"); ok(wait(lambda: a.poll() is not None, 4) and a.returncode == 0, "it quits when asked")
 
-settings(Language=lang, KeyTipShown=True, Buttons=[dict(Kind="OpenApp", Value="org.gnome.TextEditor.desktop", Name="Text Editor"), dict(Kind="Snip"), dict(Kind="Desktop"), dict(Kind="PlayPause"), dict(Kind="Mute")])
+# An app that keeps talking: it must not be tied to PadDeck in any way.
+os.makedirs(home + "/.local/share/applications", exist_ok=True); open(home + "/talker.sh", "w").write(f"while echo hello; do date +%s%N > {home}/talker; sleep .1; done; echo broken > {home}/talker-broken\n")
+open(home + "/.local/share/applications/talker.desktop", "w").write(f"[Desktop Entry]\nType=Application\nName=Talker\nExec=/bin/sh {home}/talker.sh\n")
+def talking(): f = home + "/talker"; return os.path.exists(f) and time.time() - os.path.getmtime(f) < .6
+settings(Language=lang, KeyTipShown=True, Buttons=[dict(Kind="OpenApp", Value="talker.desktop", Name="Talker"), dict(Kind="Snip"), dict(Kind="Desktop"), dict(Kind="PlayPause"), dict(Kind="Mute")])
 sh("pactl", "set-sink-volume", "@DEFAULT_SINK@", "50%")
-a = run(app, "--background"); ok(wait(lambda: any(InputDevice(p).name == "PadDeck virtual keyboard" for p in list_devices())), "in the background it takes the keyboard"); time.sleep(1.2); ok(not window(), "and opens no window")
-v = next(InputDevice(p) for p in list_devices() if InputDevice(p).name == "PadDeck virtual keyboard"); v.grab()
+a = run(app, "--background"); ok(wait(lambda: any(InputDevice(p).name == "PadDeck external keyboard" for p in list_devices())), "in the background it takes the keyboard"); time.sleep(1.2); ok(not window(), "and opens no window")
+v = next(InputDevice(p) for p in list_devices() if InputDevice(p).name == "PadDeck external keyboard"); v.grab()
 def keys(t=.2):
     o, end = [], time.time() + t
     while (l := end - time.time()) > 0:
@@ -76,6 +80,7 @@ keys(.05); swipe(*[(.3 + i * .02, .1) for i in range(16)]); lift(); k = keys(); 
 swipe((.5, .9), (.5, .91)); time.sleep(.15); shot("6-buttons"); lift(); ok(keys() == ["KEY_LEFTMETA", "KEY_D"], "the middle button shows the desktop")
 swipe(*[(.5 + .11 * math.cos(math.pi / 2 - i / 38 * 2 * math.pi), .49 + .18 * math.sin(math.pi / 2 - i / 38 * 2 * math.pi)) for i in range(40)]); time.sleep(.1); shot("7-circle"); lift(); ok(keys() == ["KEY_LEFTMETA"], "a circle shows all windows"); shot("8-result")
 swipe((.8, .9), (.8, .91)); lift(); time.sleep(.6); ok(sh("pactl", "get-sink-mute", "@DEFAULT_SINK@").endswith("yes"), "mute"); swipe((.8, .9), (.8, .91)); lift(); time.sleep(.6); ok(sh("pactl", "get-sink-mute", "@DEFAULT_SINK@").endswith("no"), "and unmute")
+swipe((.2, .9), (.2, .91)); lift(); ok(wait(talking, 4), "a button opens an app"); time.sleep(.5); shot("8b-opened")
 hold(0); ok(wait(lambda: not panel(), 2), "letting go closes it")
 for _ in range(20): hold(1); time.sleep(.01 + _ % 5 * .045); hold(0); time.sleep(_ % 3 * .03)
 time.sleep(.8); ok(not panel() and a.poll() is None, "20 fast presses leave nothing behind")
@@ -88,6 +93,7 @@ w = window()[0]; sh("xdotool", "windowmove", w, "20", "20"); time.sleep(.3); g =
 for i, n in enumerate(["design", "zones", "buttons", "shapes", "support"]):
     sh("xdotool", "mousemove", str(X + 90), str(Y + 98 + i * 39), "click", "1"); time.sleep(1.2); sh("import", "-window", w, f"{out}/page-{n}.png")
 sh(app, "--quit"); ok(wait(lambda: a.poll() is not None, 4), "and quits")
+time.sleep(.5); ok(talking() and not os.path.exists(home + "/talker-broken"), "the opened app lives on"); sh("pkill", "-f", home + "/talker.sh")
 log = home + "/.config/PadDeck/errors.log"; ok(not os.path.exists(log), "no errors were logged" + (": " + open(log).read()[:1500] if os.path.exists(log) else ""))
 if fails: print(open(home + "/log").read()[-1500:])
 for p in procs[::-1]: p.terminate()

@@ -271,6 +271,7 @@ static class SelfTest
         }
         c.Settings = c.Settings with { Language = Lang.En, Trigger = TriggerKey.RightCtrl };
         var wel = new WelcomeWindow(c) { Topmost = true }; wel.Show(); await Wait(500); Snap(wel, "welcome"); Check(wel.IsVisible, "language window"); wel.Close();
+        await Memory(c, up, () => Swipe((0.95, 0.2), (0.95, 0.8)));
         var apps = AppIcons.Installed();
         Check(apps.Count > 5 && apps.Any(a => AppIcons.Load(a.Path, 48) != null), $"app list with icons: {apps.Count} apps");
         var pick = new AppPicker { Topmost = true, WindowStartupLocation = WindowStartupLocation.CenterScreen }; pick.Show(); await Wait(1500); Snap(pick, "app-picker"); pick.Close();
@@ -292,5 +293,38 @@ static class SelfTest
         c.Stop();
         Check(true, "clean stop");
     }
+    /// <summary>What Task Manager would show, in MB, after everything that can be freed has been.</summary>
+    static double Used()
+    {
+        GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+        using var p = Process.GetCurrentProcess();
+        return p.PrivateMemorySize64 / 1048576.0;
+    }
+    /// <summary>Opens the panel and the settings again and again: neither may keep more memory each time, nor windows or drawing handles.</summary>
+    static async Task Memory(Controller c, Updater up, Func<Task> swipe)
+    {
+        List<double> marks = []; double top = 0;
+        int Handles() => GetGuiResources(GetCurrentProcess(), 0) + GetGuiResources(GetCurrentProcess(), 1);
+        int handles = 0;
+        for (int n = 0; n < 150; n++)
+        {
+            Trigger(true); await Wait(200);
+            await swipe();
+            Trigger(false); await Wait(60);
+            using (var p = Process.GetCurrentProcess()) top = Math.Max(top, p.PrivateMemorySize64 / 1048576.0);
+            if (n % 30 == 29) { await Wait(300); marks.Add(Used()); if (n == 59) handles = Handles(); }
+        }
+        Line($"     memory every 30 openings: {string.Join(", ", marks.Select(m => $"{m:0}"))} MB, at most {top:0} MB");
+        Check(marks[^1] - marks[1] < 25 && top < 600, "150 openings of the panel do not keep memory");
+        Check(Handles() - handles < 40, $"nor handles: {handles} -> {Handles()}");
+        Trigger(true); await Wait(400); double a = Used(); await Wait(8000); double b = Used(); Trigger(false); await Wait(300);
+        Check(b - a < 15, $"nor does a panel left open: {a:0} -> {b:0} MB");
+        List<double> win = [];
+        for (int i = 0; i < 6; i++) { for (int k = 0; k < 4; k++) { var s = new SettingsWindow(c, up); s.Show(); await Wait(150); s.Close(); await Wait(40); } win.Add(Used()); }
+        Line($"     memory every 4 settings windows: {string.Join(", ", win.Select(m => $"{m:0}"))} MB");
+        Check(win[^1] - win[1] < 40, "opening the settings does not keep memory");
+    }
+    [DllImport("user32.dll")] static extern int GetGuiResources(nint process, int kind);
+    [DllImport("kernel32.dll")] static extern nint GetCurrentProcess();
     [DllImport("user32.dll")] static extern short GetKeyState(int vk);
 }

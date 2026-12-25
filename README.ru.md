@@ -25,4 +25,6 @@
 
 **Windows.** Скачайте [PadDeck-Setup.exe](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup.exe) ([для ARM](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-Setup-arm64.exe), [без установки](https://github.com/PadDeck/PadDeck/releases/download/windows/PadDeck-portable-x64.zip)). Если появится окно «Windows protected your PC», нажмите **More info → Run anyway**. Удерживайте левый Ctrl. Нужны Windows 10 (2004) или новее и тачпад Windows Precision. Обновления приходят сами.
 
+**Ubuntu (бета).** Для Ubuntu 22.04 и новее со стандартным рабочим столом GNOME. Скачайте [paddeck_amd64.deb](https://github.com/PadDeck/PadDeck/releases/download/linux/paddeck_amd64.deb) (Intel и AMD) или [paddeck_arm64.deb](https://github.com/PadDeck/PadDeck/releases/download/linux/paddeck_arm64.deb) (ARM) и в папке с файлом выполните `sudo apt install ./paddeck_amd64.deb`. Удерживайте левый Ctrl. Это первая версия: она проходит автоматические проверки с имитацией тачпада, но на многих ноутбуках ещё не проверена. [Сообщите](https://github.com/PadDeck/PadDeck/issues), если что-то не работает. Если клавиатура перестала отвечать, нажмите вместе **Backspace + Esc + Enter**. Обновления пока не приходят сами.
+
 **Поддержать.** PadDeck бесплатный. Если хотите помочь его развитию, [поддержите любой суммой](https://taps.so/ibrokhim_ai).

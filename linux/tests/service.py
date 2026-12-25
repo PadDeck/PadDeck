@@ -9,7 +9,7 @@ def ok(c, what):
     print("  ok  " if c else "  FAIL", what)
 
 SOCK = "/tmp/paddeck-test.sock"
-kbd = UInput({e.EV_KEY: list(range(1, 200)), e.EV_LED: [0, 1, 2]}, name="Test keyboard")
+kbd = UInput({e.EV_KEY: list(range(1, 200)), e.EV_LED: [0, 1, 2]}, name="Test keyboard", bustype=0x11)
 A = lambda mx, res=0: AbsInfo(0, 0, mx, 0, 0, res)
 pad = UInput({e.EV_KEY: [e.BTN_LEFT, e.BTN_TOUCH, e.BTN_TOOL_FINGER, e.BTN_TOOL_DOUBLETAP],
               e.EV_ABS: [(e.ABS_X, A(3000, 30)), (e.ABS_Y, A(2000, 30)), (e.ABS_MT_SLOT, A(4)), (e.ABS_MT_TRACKING_ID, A(65535)),
@@ -56,14 +56,17 @@ key(C, 1); key(C, 0)
 ok(len(keys(desk_k)) == 2, "without the app the keyboard is left alone")
 a = App()
 hello = a.read()
-ok("pad 1 1500" in hello and "kbd 1" in hello, f"devices are found {hello}")
+K = next((int(x.split()[1]) for x in hello if x.startswith("kbd")), 0)  # a real computer has its own keyboard too
+ok("pad 1 1500" in hello and f"kbd {K} 0" in hello and K > 0, f"devices are found {hello}")
 b = App(); ok(b.read(.2) == [] , "a second program gets nothing"); b.s.close()
 a.send(f"on {RC}")
 key(e.KEY_LEFTSHIFT, 1); time.sleep(1); key(C, 1); key(C, 0)
 ok(len(keys(desk_k)) >= 3, "a keyboard with a key held is not taken")
 key(e.KEY_LEFTSHIFT, 0); time.sleep(.6); drain(desk_k)
-v = find("PadDeck virtual keyboard"); ok(v is not None, "virtual keyboard exists")
-v.grab()  # nothing typed here reaches a real desktop
+v, v2 = find("PadDeck virtual keyboard"), find("PadDeck external keyboard"); ok(v and v2, "both virtual keyboards exist"); ok(f"kbd {K} {K}" in a.read(.1), "the app is told that the keyboard is taken")
+for d in (v, v2):
+    k = set(d.capabilities()[e.EV_KEY]); ok(not [c for c in k if 0x100 <= c < 0x160 or 0x220 <= c < 0x224 or c >= 0x2c0], "it does not look like a game controller")
+v2.grab(); v.grab()  # nothing typed here reaches a real desktop
 
 key(C, 1); key(C, 0)
 ok(keys(v) == [("KEY_C", 1), ("KEY_C", 0)], "typing passes through"); ok(keys(desk_k) == [], "and only once")
@@ -85,9 +88,9 @@ m = a.read(.1); ok(len(m) == 2 and m[0].endswith("0.5000 0.5000") and m[1].endsw
 ok(drain(desk_p) == [], "the pointer stands still")
 finger(600, 700, new=True, slot=1); m = a.read(.1); ok(len(m) == 1 and len(m[0].split()) == 8, f"two fingers {m}")
 finger(up=True, slot=1); finger(up=True); m = a.read(.1); ok(m and m[-1].split()[0] == "t" and len(m[-1].split()) == 2, f"lifting arrives {m}")
-a.send("press left"); ok(keys(v) == [("KEY_LEFT", 1), ("KEY_LEFT", 0)], "an arrow is sent without Ctrl")
-a.send("press desktop"); ok(keys(v) == [("KEY_LEFTMETA", 1), ("KEY_D", 1), ("KEY_D", 0), ("KEY_LEFTMETA", 0)], "Super+D")
-a.send("press rm -rf"); a.send("press a"); ok(keys(v) == [], "anything else is refused")
+a.send("press left"); ok(keys(v2) == [("KEY_LEFT", 1), ("KEY_LEFT", 0)], "an arrow is sent without Ctrl")
+a.send("press desktop"); ok(keys(v2) == [("KEY_LEFTMETA", 1), ("KEY_D", 1), ("KEY_D", 0), ("KEY_LEFTMETA", 0)], "Super+D")
+a.send("press rm -rf"); a.send("press a"); ok(keys(v) + keys(v2) == [], "anything else is refused")
 key(RC, 0); ok(a.read(.15) == ["close"], "letting go closes"); ok(keys(v) == [], "without a stray Ctrl")
 drain(desk_p); finger(1000, 1000, new=True); finger(up=True); ok(len(drain(desk_p)) > 4, "the pointer works again")
 
@@ -116,8 +119,26 @@ ok(("KEY_C", 1) in keys(desk_k), "when the app dies the keyboard is free at once
 finger(700, 700, new=True); ok(len(drain(desk_p)) > 2, "and so is the touchpad"); finger(up=True)
 a = App(); a.read(.1); a.send(f"on {RC}"); time.sleep(1.4); srv.kill(); srv.wait(); time.sleep(.1); drain(desk_k); key(C, 1); key(C, 0); ok(len(keys(desk_k)) == 2, "a killed service frees the keyboard too")
 srv = subprocess.Popen([sys.argv[1], "--any-user", "--socket", SOCK]); time.sleep(.3); a = App(); a.read(.1); a.send(f"on {RC}"); time.sleep(1.4)
-kbd2 = UInput({e.EV_KEY: list(range(1, 200))}, name="Second keyboard"); m = a.read(.6); ok("kbd 2" in m, f"a plugged-in keyboard is noticed {m}")
-kbd2.close(); m = a.read(.4); ok("kbd 1" in m, "and an unplugged one")
+kbd2 = UInput({e.EV_KEY: list(range(1, 200))}, name="Second keyboard"); m = a.read(.9); ok(f"kbd {K + 1} {K + 1}" in m, f"a plugged-in keyboard is noticed {m}")
+v, v2 = find("PadDeck virtual keyboard"), find("PadDeck external keyboard"); v.grab(); v2.grab()
+kbd2.write(e.EV_KEY, C, 1); kbd2.syn(); time.sleep(.02); ok(keys(v2) == [("KEY_C", 1)] and keys(v) == [], "a separate keyboard stays separate")
+key(e.KEY_LEFTSHIFT, 1); drain(v); kbd2.close(); m = a.read(.4); ok(f"kbd {K} {K}" in m, "and an unplugged one"); ok(keys(v2) == [("KEY_C", 0)] and keys(v) == [], "only its own keys are let go"); key(e.KEY_LEFTSHIFT, 0); drain(v)
+# A remapper such as keyd: it makes a keyboard of its own and takes ours.
+import threading
+keyd = UInput({e.EV_KEY: list(range(1, 200))}, name="keyd virtual keyboard", vendor=0x0fac, product=0x0ade); kmon = UInput({e.EV_KEY: list(range(1, 200))}, name="Some remapper", bustype=e.BUS_VIRTUAL)
+time.sleep(1.2); m = a.read(.2); ok(not any(x.startswith("kbd") and int(x.split()[1]) > K for x in m), f"keyboards made by programs are left alone {m}")
+def remap():
+    try:
+        for x in v.read_loop():
+            if x.type == e.EV_KEY: keyd.write(e.EV_KEY, x.code, x.value); keyd.syn()
+    except (OSError, ValueError): pass
+threading.Thread(target=remap, daemon=True).start(); kd = InputDevice(keyd.device.path); key(C, 1); key(C, 0); ok([x for x in keys(kd, .3)] == [("KEY_C", 1), ("KEY_C", 0)], "typing works through keyd, once and without a loop"); keyd.close(); kmon.close()
+# Letting go of the key before the finger must not become a click.
+drain(desk_p); a.read(.05); key(RC, 1); a.read(.25); finger(2900, 900, new=True); finger(2900, 700); key(RC, 0); ok("close" in a.read(.1), "the panel closes at once")
+time.sleep(.05); finger(up=True); time.sleep(.05); q = drain(desk_p); ok(not any(x[0] == e.EV_ABS and x[1] == e.ABS_MT_TRACKING_ID and x[2] >= 0 or x[0] == e.EV_KEY and x[2] == 1 for x in q), f"lifting the finger afterwards is not a tap {q[:4]}")
+finger(500, 500, new=True); ok((e.EV_KEY, e.BTN_TOUCH, 1) in drain(desk_p), "and the next touch is the desktop's"); finger(up=True); drain(desk_p)
+key(RC, 1); a.read(.25); finger(2900, 900, new=True); key(RC, 0); a.read(.1); key(RC, 1); m = a.read(.3); finger(2900, 800); m += a.read(.1); ok("open" in m and all(len(x.split()) == 2 for x in m if x[0] == "t"), "opened again with the finger still down: it starts nothing"); finger(up=True); finger(2900, 700, new=True); m = a.read(.1); ok(m and len(m[-1].split()) == 5, "a new touch does"); finger(up=True); key(RC, 0); a.read(.1)
+key(RC, 1); a.read(.25); finger(2900, 900, new=True); key(RC, 0); time.sleep(4.4); drain(desk_p); finger(2900, 600); ok(len(drain(desk_p)) > 0, "a finger that never lifts gets the pad back after 4 s"); finger(up=True)
 for c in (e.KEY_BACKSPACE, e.KEY_ESC, e.KEY_ENTER): key(c, 1)
 try: srv.wait(2); ok(srv.returncode == 0, "Backspace+Esc+Enter stops the service")
 except subprocess.TimeoutExpired: ok(False, "Backspace+Esc+Enter stops the service"); srv.kill()

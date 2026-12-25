@@ -6,6 +6,8 @@ Documentation=https://github.com/PadDeck/PadDeck
 ExecStart=/usr/lib/paddeck/paddeckd
 RuntimeDirectory=paddeck
 Restart=on-failure
+WatchdogSec=20
+NotifyAccess=main
 RestartSec=2
 
 # It needs the input devices and the screen brightness, nothing else.

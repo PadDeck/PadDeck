@@ -32,7 +32,7 @@ sealed unsafe class Panel : IDisposable
     [DllImport(X)] static extern Image* XGetImage(nint d, nint w, int x, int y, uint wd, uint h, nuint planes, int format);
     [DllImport(X)] static extern int XFree(nint p);
     [DllImport(X)] static extern int XQueryPointer(nint d, nint w, out nint root, out nint child, out int rx, out int ry, out int wx, out int wy, out uint mask);
-    [DllImport(X)] static extern nint XGetDefault(nint d, string program, string option);
+    [DllImport(X)] static extern int XGetWindowProperty(nint d, nint w, nint name, nint offset, nint length, int delete, nint type, out nint actual, out int format, out nuint items, out nuint left, out nint data);
     [DllImport("libXext.so.6")] static extern void XShapeCombineRectangles(nint d, nint w, int kind, int x, int y, nint rects, int n, int op, int order);
     [DllImport("libXrandr.so.2")] static extern Monitor* XRRGetMonitors(nint d, nint w, int active, out int n);
     [DllImport("libXrandr.so.2")] static extern void XRRFreeMonitors(Monitor* m);
@@ -79,6 +79,7 @@ sealed unsafe class Panel : IDisposable
         var m = XRRGetMonitors(display, root, 1, out int n);
         if (m == null) return r;
         XQueryPointer(display, root, out _, out _, out int px, out int py, out _, out _, out _);
+        if (n > 0) r = (m[0].x, m[0].y, m[0].w, m[0].h); // no main screen set: the first one, not all of them together
         for (int i = 0; i < n; i++)
             // Wayland does not say where the pointer is, so there the main screen is used.
             if (n == 1 || (Wayland ? m[i].primary != 0 : px >= m[i].x && px < m[i].x + m[i].w && py >= m[i].y && py < m[i].y + m[i].h)) { r = (m[i].x, m[i].y, m[i].w, m[i].h); break; }
@@ -86,12 +87,22 @@ sealed unsafe class Panel : IDisposable
         return r;
     }
 
+    /// <summary>Read from the root window every time: Xlib itself remembers the value from when the program started.</summary>
+    double Dpi()
+    {
+        if (XGetWindowProperty(display, root, 23, 0, 1 << 20, 0, 31, out _, out int format, out nuint n, out _, out nint data) != 0 || data == 0) return 96; // RESOURCE_MANAGER, STRING
+        var t = format == 8 ? Marshal.PtrToStringAnsi(data, (int)n) : "";
+        XFree(data);
+        var line = t.Split('\n').FirstOrDefault(l => l.StartsWith("Xft.dpi:"));
+        return line != null && double.TryParse(line[8..].Trim(), System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 96;
+    }
+
     /// <summary>Low in the middle of the screen, with a frosted picture of what is behind it where the desktop allows one.</summary>
     public void Place()
     {
         if (!Works) return;
         var s = Screen();
-        scale = Marshal.PtrToStringAnsi(XGetDefault(display, "Xft", "dpi")) is { } t && double.TryParse(t, System.Globalization.CultureInfo.InvariantCulture, out var dpi) ? Math.Clamp(dpi / 96, 1, 4) : 1;
+        scale = Math.Clamp(Dpi() / 96, 1, 4);
         scale = Math.Min(scale, s.W / (PanelWidth + 2 * Margin));
         int nw = (int)Math.Ceiling((PanelWidth + 2 * Margin) * scale), nh = (int)Math.Ceiling((PanelWidth / 1.625 + 2 * Margin) * scale);
         if (nw != w || nh != h || surface is null)

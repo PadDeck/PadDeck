@@ -26,8 +26,23 @@ static class Shell
         }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException) { return null; }
     }
-    /// <summary>Starts something that outlives us, with its output thrown away.</summary>
-    public static bool Start(string program, params string[] args) => Ask("setsid", ["--fork", program, .. args]) != null;
+    /// <summary>
+    /// Starts something that outlives us. The shell is only there to send its output nowhere: with a pipe of ours it would
+    /// be hit by a broken one when PadDeck closes. The program and its arguments are passed apart, never as shell text.
+    /// </summary>
+    public static bool Start(string program, params string[] args)
+    {
+        if (!program.Contains('/') && Which(program) is null) return false;
+        try
+        {
+            var i = new ProcessStartInfo("/bin/sh") { UseShellExecute = false };
+            foreach (var a in (string[])["-c", "exec setsid --fork \"$@\" </dev/null >/dev/null 2>&1", "sh", program, .. args]) i.ArgumentList.Add(a);
+            using var p = Process.Start(i)!;
+            return p.WaitForExit(3000) && p.ExitCode == 0;
+        }
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException) { return false; }
+    }
+    static string? Which(string program) => (Environment.GetEnvironmentVariable("PATH") ?? "/usr/bin:/bin").Split(':').Select(d => System.IO.Path.Combine(d, program)).FirstOrDefault(File.Exists);
 }
 
 /// <summary>The default output of PipeWire or PulseAudio; both understand pactl. Slow calls (a few ms): background only.</summary>
@@ -98,6 +113,8 @@ static class Actions
     public static string? Run(PadAction a, Link link)
     {
         string failed = T("Bajarilmadi", "Не получилось", "Didn’t work");
+        // Nothing may be opened behind the lock screen.
+        if (a.Kind is ActionKind.OpenApp or ActionKind.OpenUrl && Locked) return failed;
         switch (a.Kind)
         {
             case ActionKind.None: return T("Amal tanlanmagan", "Действие не выбрано", "No action set");
@@ -110,6 +127,7 @@ static class Actions
                 return Shell.Ask("gdbus", "call", "--session", "--dest", "org.gnome.ScreenSaver", "--object-path", "/org/gnome/ScreenSaver", "--method", "org.gnome.ScreenSaver.SetActive", "true") != null ? null : failed;
             case ActionKind.Clipboard or ActionKind.Emoji: return failed;
             default:
+                if (a.Kind == ActionKind.QuickSettings && !HasQuickSettings.Value) return Shell.Start("gnome-control-center") ? null : failed;
                 return link.Send("press " + a.Kind switch
                 {
                     ActionKind.Snip => "snip", ActionKind.Screenshot => "shot", ActionKind.Desktop => "desktop", ActionKind.TaskView or ActionKind.Search => "overview",
@@ -117,6 +135,9 @@ static class Actions
                 }) ? null : failed;
         }
     }
+    static bool Locked => Shell.Ask("gdbus", "call", "--session", "--dest", "org.gnome.ScreenSaver", "--object-path", "/org/gnome/ScreenSaver", "--method", "org.gnome.ScreenSaver.GetActive")?.Contains("true") == true;
+    /// <summary>Ubuntu 22.04 has no quick settings, and the same keys open something else there: the settings are opened instead.</summary>
+    static readonly Lazy<bool> HasQuickSettings = new(() => Shell.Ask("gsettings", "list-keys", "org.gnome.shell.keybindings") is not { } k || k.Contains("toggle-quick-settings"));
     static bool Launch(string what)
     {
         if (!what.EndsWith(".desktop")) return File.Exists(what) && Shell.Start(what);
@@ -196,7 +217,7 @@ static class Autostart
             {
                 if (!value) { System.IO.File.Delete(File); return; }
                 Directory.CreateDirectory(Path.GetDirectoryName(File)!);
-                System.IO.File.WriteAllText(File, $"[Desktop Entry]\nType=Application\nName=PadDeck\nIcon=paddeck\nExec=\"{(Installed ? "/usr/bin/paddeck" : Environment.ProcessPath)}\" --background\nX-GNOME-Autostart-enabled=true\n");
+                System.IO.File.WriteAllText(File, $"[Desktop Entry]\nType=Application\nName=PadDeck\nIcon=paddeck\n{(Installed ? "TryExec=/usr/bin/paddeck\n" : "")}Exec=\"{(Installed ? "/usr/bin/paddeck" : Environment.ProcessPath)}\" --background\nX-GNOME-Autostart-enabled=true\n");
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }

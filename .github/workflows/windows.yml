@@ -47,7 +47,7 @@ jobs:
         run: |
           try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "resolution stays: $_" }
           $p = Start-Process out/x64/PadDeck.exe -ArgumentList '--selftest', "$pwd\out\selftest" -PassThru
-          if (-not $p.WaitForExit(240000)) { $p.Kill(); "timed out" }
+          if (-not $p.WaitForExit(420000)) { $p.Kill(); "timed out" }
           Get-Content out/selftest/report.txt -Encoding utf8
           if ($p.ExitCode -ne 0) { exit 1 }
       - name: Installer

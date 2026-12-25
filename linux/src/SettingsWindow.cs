@@ -158,6 +158,7 @@ sealed class SettingsWindow : PadWindow
         {
             TriggerKey.RightAlt => T("AltGr bilan yoziladigan harflar ishlatilsa, boshqa tugmani tanlang.", "Если вы набираете символы через AltGr, выберите другую клавишу.", "If you type characters with AltGr, choose another key."),
             TriggerKey.CapsLock => T("Bir marta tez bosilsa, Caps Lock odatdagidek ishlaydi.", "Быстрое нажатие работает как обычный Caps Lock.", "A quick tap still works as Caps Lock."),
+            TriggerKey.LeftCtrl => T("Ctrl+C va boshqalar odatdagidek ishlaydi. Touchpadda Ctrl+bosish uchun o‘ng Ctrl’dan foydalaning.", "Ctrl+C и другие сочетания работают как обычно. Для Ctrl+щелчок на тачпаде используйте правый Ctrl.", "Ctrl+C and the like keep working. For Ctrl+click on the touchpad, use the right Ctrl."),
             _ => T("Boshqa tugmalar bilan birga bosilganda (masalan, Ctrl+C) odatdagidek ishlaydi.", "Сочетания вроде Ctrl+C работают как обычно.", "Shortcuts such as Ctrl+C keep working as usual."),
         }, Choice(Enum.GetValues<TriggerKey>().Select(k => (k, k.Title())), s.Trigger, key, k => { Set(x => x with { Trigger = k }, true); EndKeyTip(); }));
         string show = T("Ekranda panelni ko‘rsatish", "Показывать панель на экране", "Show the panel on screen");
@@ -167,7 +168,8 @@ sealed class SettingsWindow : PadWindow
 
         yield return Head(T("Holat", "Состояние", "Status"));
         padStatus = Text("");
-        var copy = Push(T("Ma’lumotni nusxalash", "Скопировать сведения", "Copy details"), () => _ = Clipboard?.SetTextAsync($"PadDeck {App.Version}\n{System.Runtime.InteropServices.RuntimeInformation.OSDescription} {System.Runtime.InteropServices.RuntimeInformation.OSArchitecture}\nSession: {Environment.GetEnvironmentVariable("XDG_SESSION_TYPE")} {Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP")}\nService: {(c.Link.Connected ? "on" : "off")}, touchpads {c.Link.Pads}, keyboards {c.Link.Keyboards}\nPanel: {(c.Panel.Works ? "ok" : "no display")}"));
+        var copy = Push(T("Ma’lumotni nusxalash", "Скопировать сведения", "Copy details"), () => _ = Clipboard?.SetTextAsync($"PadDeck {App.Version}\n{System.Runtime.InteropServices.RuntimeInformation.OSDescription} {System.Runtime.InteropServices.RuntimeInformation.OSArchitecture}\nSession: {Environment.GetEnvironmentVariable("XDG_SESSION_TYPE")} {Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP")}\nService: {(c.Link.Connected ? "on" : "off")}, touchpads {c.Link.Pads}, keyboards {c.Link.Keyboards}, held {c.Link.Taken}\nPanel: {(c.Panel.Works ? "ok" : "no display")}"));
+        if (!c.Link.Connected) yield return Line("sudo systemctl start paddeck", 12, soft: true);
         yield return Row("snip", "Touchpad", T("Barmog‘ingizni touchpadga qo‘ying: tepadagi rasmda ko‘rinadi.", "Положите палец на тачпад: он появится на картинке выше.", "Put a finger on the touchpad: it shows in the picture above."), new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, Children = { padStatus, copy } });
     }
 
@@ -175,7 +177,7 @@ sealed class SettingsWindow : PadWindow
     {
         if (padStatus is null) return;
         padStatus.Text = App.Status(c);
-        padStatus.Res(TextBlock.ForegroundProperty, c.Link.Connected && c.Link.Pads > 0 ? "Good" : "Warn");
+        padStatus.Res(TextBlock.ForegroundProperty, c.Link.Connected && c.Link.Pads > 0 && (!c.Settings.Enabled || c.Link.Taken > 0) ? "Good" : "Warn");
     }
 
     void DrawLive()

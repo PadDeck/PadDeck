@@ -24,6 +24,7 @@ enum SelfTest {
             else if let i = CommandLine.arguments.firstIndex(of: "--install-zip"), CommandLine.arguments.count > i + 2 { installZip(CommandLine.arguments[i + 1], CommandLine.arguments[i + 2]) }
             else if let i = CommandLine.arguments.firstIndex(of: "--update-flow"), CommandLine.arguments.count > i + 1 { updateFlow(CommandLine.arguments[i + 1]) }
             else if CommandLine.arguments.contains("--key-tip") { Controller.shared.persists = false; Controller.shared.settings = Settings(); keyTip(outDir) }
+            else if CommandLine.arguments.contains("--memory") { memory() }
             else if CommandLine.arguments.contains("--shots") { shots(outDir) }
             else { body(outDir) }
             print(fails == 0 ? "SELFTEST O'TDI" : "SELFTEST: \(fails) XATO"); exit(fails == 0 ? 0 : 1)
@@ -186,6 +187,36 @@ enum SelfTest {
             let w = AppDelegate.makeWindow(page: p)
             w.orderFrontRegardless(); spin(0.6); capture(w, dir, "settings-\(lang.rawValue)-" + p.rawValue); w.orderOut(nil)
         } }
+    }
+
+    /// Xotira: hozirgi haqiqiy sarf, MB (Activity Monitor ko'rsatadigan son).
+    static var footprint: Double {
+        var i = task_vm_info_data_t(), n = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        let r = withUnsafeMutablePointer(to: &i) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &n) } }
+        return r == KERN_SUCCESS ? Double(i.phys_footprint) / 1_048_576 : -1
+    }
+    /// `--selftest x --memory`: panel yuzlab marta ochilib-yopilganda xotira o'smasligi kerak. Panel ko'rinmas, kursor va ovozga tegilmaydi.
+    private static func memory() {
+        setvbuf(stdout, nil, _IONBF, 0)
+        Controller.shared.persists = false
+        let m = HUDModel(), w = HUDPanel(model: m); m.levels = [.volume: 0.5, .brightness: 0.5]; w.alphaValue = 0.02; w.place()
+        func use(_ n: Int, _ t: Double) {
+            m.settings.style = PadStyle.allCases[n % PadStyle.allCases.count]; m.settings.color = PadColor.allCases[n % PadColor.allCases.count]
+            m.content = .none; m.stroke = []; w.orderFrontRegardless(); m.mapVisible = true; spin(t)
+            for i in 0..<6 { let v = Double(i) / 6
+                if n % 2 == 0 { m.zone = .volume; m.finger = Pt(0.95, v); m.levels[.volume] = v; m.content = .level(.volume, v) } else { m.zone = .shape; m.stroke.append(Pt(0.4 + v / 5, 0.5)); m.finger = m.stroke.last }
+                spin(t) }
+            m.mapVisible = false; m.finger = nil; spin(t); w.orderOut(nil)
+        }
+        let start = footprint; var marks: [Double] = [], top = 0.0
+        for n in 0..<400 { autoreleasepool { use(n, 0.008) }; top = max(top, footprint); if n % 80 == 79 { spin(0.3); marks.append(footprint) } }
+        print("  panel: boshida \(Int(start)) MB, har 80 ochilishda", marks.map { Int($0) }, "eng ko'pi \(Int(top)) MB")
+        check(marks.last! - marks[2] < 15, "400 ochilishda xotira o'smaydi")
+        m.settings.style = .tomchiB; w.orderFrontRegardless(); m.mapVisible = true; spin(1); let o0 = footprint; spin(8); let o1 = footprint; w.orderOut(nil)
+        print("  ochiq turganda \(Int(o0)) → \(Int(o1)) MB"); check(o1 - o0 < 10, "ochiq turganda ham o'smaydi")
+        var win: [Double] = []
+        for k in 0..<5 { for p in Page.allCases { autoreleasepool { let q = AppDelegate.makeWindow(page: p); q.alphaValue = 0.02; q.ignoresMouseEvents = true; q.orderFrontRegardless(); spin(0.12); q.orderOut(nil); q.contentView = nil } }; _ = k; spin(0.2); win.append(footprint) }
+        print("  sozlamalar oynasi", win.map { Int($0) }); check(win[4] - win[1] < 40, "sozlamalar oynasi ham o'smaydi")
     }
 
     private static func glassShots(_ dir: String?) {

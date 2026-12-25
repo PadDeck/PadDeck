@@ -28,6 +28,8 @@ sealed class Link
     public bool Connected { get; private set; }
     public int Pads { get; private set; }
     public int Keyboards { get; private set; }
+    /// <summary>How many keyboards the service holds: 0 means the key cannot work, -1 that it could not make its own keyboard.</summary>
+    public int Taken { get; private set; }
 
     public static int Code(TriggerKey k) => k switch { TriggerKey.RightCtrl => 97, TriggerKey.RightAlt => 100, TriggerKey.RightShift => 54, TriggerKey.LeftCtrl => 29, _ => 58 };
 
@@ -44,8 +46,8 @@ sealed class Link
             var next = enabled ? $"on {Code(trigger)}" : "off";
             if (next == key) return;
             key = next;
+            Send(key); // under the same lock, so that an older choice cannot arrive after a newer one
         }
-        Send(key);
     }
     /// <summary>Finger positions also while the panel is closed: for the picture in the settings.</summary>
     public void Watch(bool on) { watch = on; Send(on ? "watch 1" : "watch 0"); }
@@ -71,13 +73,13 @@ sealed class Link
                 // The service says hello only to the app it accepts; anybody else is hung up on.
                 while (r.ReadLine() is { } line)
                 {
-                    if (!Connected) { Connected = true; Send(key); if (watch) Send("watch 1"); StatusChanged?.Invoke(); }
+                    if (!Connected) { Connected = true; lock (gate) Send(key); if (watch) Send("watch 1"); StatusChanged?.Invoke(); }
                     Take(line.Split(' '));
                 }
             }
             catch (Exception e) when (e is SocketException or IOException or ObjectDisposedException) { }
             lock (gate) { socket = null; if (engine.IsActive) engine.Deactivate(); }
-            if (Connected) { Connected = false; Pads = Keyboards = 0; Closed?.Invoke(); StatusChanged?.Invoke(); }
+            if (Connected) { Connected = false; Pads = Keyboards = Taken = 0; Closed?.Invoke(); StatusChanged?.Invoke(); }
             for (int i = 0; i < 10 && !stopped; i++) Thread.Sleep(150);
         }
     }
@@ -94,7 +96,7 @@ sealed class Link
                 if (Number(w[2]) / 1000 is > 0 and var a) lock (gate) { aspect = a; engine.Layout = engine.Layout with { Aspect = a }; }
                 StatusChanged?.Invoke();
                 break;
-            case "kbd" when w.Length == 2: Keyboards = (int)Number(w[1]); StatusChanged?.Invoke(); break;
+            case "kbd" when w.Length == 3: (Keyboards, Taken) = ((int)Number(w[1]), (int)Number(w[2])); StatusChanged?.Invoke(); break;
             case "open": lock (gate) engine.Activate(Now); Opened?.Invoke(); break;
             case "close": lock (gate) engine.Deactivate(); Closed?.Invoke(); break;
             case "t" when w.Length % 3 == 2:
