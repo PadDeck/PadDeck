@@ -111,7 +111,7 @@ enum SelfTest {
             check(!tip.on, "ko'rsatma so'ralmasa chiqmaydi")
             tip.on = true; spin(0.5)
             let size = w.contentView!.bounds.size
-            check(tip.row.height > 10 && tip.row.minX > (l.rightToLeft ? 0 : 200) && tip.row.maxX < size.width - (l.rightToLeft ? 200 : 0) && tip.row.maxY + 150 < size.height, "ko'rsatma qatorni topdi \(l.rawValue): \(tip.row)")
+            check(tip.row.height > 10 && tip.row.minX > (l.rightToLeft ? 0 : 200) && tip.row.maxX < size.width - (l.rightToLeft ? 200 : 0) && tip.row.minY > 170 && tip.row.maxY < size.height, "ko'rsatma qatorni topdi \(l.rawValue): \(tip.row)")
             capture(w, dir, "korsatma-\(l.rawValue)")
             if l == .uz {
                 // Kulrang joydagi bosish sozlamani o'zgartirmaydi.

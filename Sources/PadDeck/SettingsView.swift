@@ -62,12 +62,6 @@ struct SettingsView: View {
         }
     }
 
-    private var leftWarning: String {
-        let k = c.settings.trigger.title, g = c.settings.trigger.glyph
-        return T("{0} bosib turilganda {1} + bosish ishlamaydi, chunki trackpad panelga aylanadi. Bu sizga kerak bo‘lsa, o‘ng tomondagi tugmani tanlang.",
-                 "Пока удерживается {0}, {1} + клик не работает: трекпад становится панелью. Если он вам нужен, выберите правую клавишу.",
-                 "While {0} is held, {1}-click won’t work because the trackpad becomes a panel. If you need it, choose a key on the right.", k, g)
-    }
     private var holdHint: String {
         let k = c.settings.trigger.title
         return T("{0} tugmasini bosib turing — trackpad boshqaruv paneliga aylanadi. Qo‘yib yuborsangiz, yana oddiy trackpad.",
@@ -110,10 +104,6 @@ struct SettingsView: View {
             Toggle(T("PadDeck yoqilgan", "PadDeck включён", "PadDeck enabled"), isOn: $c.settings.enabled)
             Picker(T("Bosib turiladigan tugma", "Клавиша удержания", "Key to hold"), selection: $c.settings.trigger) { ForEach(TriggerKey.allCases) { Text($0.title).tag($0) } }
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { KeyTip.shared.row = $0 }
-            if c.settings.trigger.isLeft {
-                Text(leftWarning)
-                    .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
-            }
             Toggle(T("Ekranda trackpad xaritasini ko‘rsatish", "Показывать карту трекпада на экране", "Show trackpad map on screen"), isOn: $c.settings.showMap)
             Toggle(T("Dock’da ko‘rsatish", "Показывать в Dock", "Show in Dock"), isOn: $c.settings.showInDock)
             Toggle(T("Mac yonganda ochilsin", "Открывать при входе в систему", "Open at login"), isOn: Binding(get: { c.loginStatus == .enabled || c.loginStatus == .requiresApproval }, set: { c.setLogin($0) }))
