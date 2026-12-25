@@ -4,6 +4,8 @@ enum Translations {
     static let table: [Lang: [String: String]] = [.tr: tr, .kk: kk, .es: es, .de: de, .fr: fr, .pt: pt, .it: it, .zh: zh, .ja: ja, .ko: ko, .ar: ar, .hi: hi]
 
     private static let tr: [String: String] = [
+        "Version {0}": "Sürüm {0}",
+        "What’s new": "Yenilikler",
         "Update automatically": "Otomatik güncelle",
         "New versions install by themselves while your Mac is idle.": "Yeni sürümler Mac’iniz boştayken kendiliğinden yüklenir.",
         "Update required": "Güncelleme gerekli",
@@ -178,6 +180,8 @@ enum Translations {
     ]
 
     private static let kk: [String: String] = [
+        "Version {0}": "{0} нұсқасы",
+        "What’s new": "Не жаңалық бар",
         "Update automatically": "Автоматты түрде жаңарту",
         "New versions install by themselves while your Mac is idle.": "Жаңа нұсқа Mac бос тұрғанда өзі орнатылады.",
         "Update required": "Жаңарту қажет",
@@ -352,6 +356,8 @@ enum Translations {
     ]
 
     private static let es: [String: String] = [
+        "Version {0}": "Versión {0}",
+        "What’s new": "Novedades",
         "Update automatically": "Actualizar automáticamente",
         "New versions install by themselves while your Mac is idle.": "Las versiones nuevas se instalan solas cuando no usas el Mac.",
         "Update required": "Actualización obligatoria",
@@ -526,6 +532,8 @@ enum Translations {
     ]
 
     private static let de: [String: String] = [
+        "Version {0}": "Version {0}",
+        "What’s new": "Neuheiten",
         "Update automatically": "Automatisch aktualisieren",
         "New versions install by themselves while your Mac is idle.": "Neue Versionen installieren sich von selbst, wenn der Mac nicht benutzt wird.",
         "Update required": "Update erforderlich",
@@ -700,6 +708,8 @@ enum Translations {
     ]
 
     private static let fr: [String: String] = [
+        "Version {0}": "Version {0}",
+        "What’s new": "Nouveautés",
         "Update automatically": "Mettre à jour automatiquement",
         "New versions install by themselves while your Mac is idle.": "Les nouvelles versions s’installent seules quand le Mac est inactif.",
         "Update required": "Mise à jour requise",
@@ -874,6 +884,8 @@ enum Translations {
     ]
 
     private static let pt: [String: String] = [
+        "Version {0}": "Versão {0}",
+        "What’s new": "Novidades",
         "Update automatically": "Atualizar automaticamente",
         "New versions install by themselves while your Mac is idle.": "As novas versões são instaladas sozinhas quando o Mac está ocioso.",
         "Update required": "Atualização obrigatória",
@@ -1048,6 +1060,8 @@ enum Translations {
     ]
 
     private static let it: [String: String] = [
+        "Version {0}": "Versione {0}",
+        "What’s new": "Novità",
         "Update automatically": "Aggiorna automaticamente",
         "New versions install by themselves while your Mac is idle.": "Le nuove versioni si installano da sole quando il Mac è inattivo.",
         "Update required": "Aggiornamento richiesto",
@@ -1222,6 +1236,8 @@ enum Translations {
     ]
 
     private static let zh: [String: String] = [
+        "Version {0}": "版本 {0}",
+        "What’s new": "新功能",
         "Update automatically": "自动更新",
         "New versions install by themselves while your Mac is idle.": "新版本会在 Mac 空闲时自动安装。",
         "Update required": "需要更新",
@@ -1396,6 +1412,8 @@ enum Translations {
     ]
 
     private static let ja: [String: String] = [
+        "Version {0}": "バージョン {0}",
+        "What’s new": "新機能",
         "Update automatically": "自動でアップデート",
         "New versions install by themselves while your Mac is idle.": "新しいバージョンは Mac の未使用時に自動でインストールされます。",
         "Update required": "アップデートが必要です",
@@ -1570,6 +1588,8 @@ enum Translations {
     ]
 
     private static let ko: [String: String] = [
+        "Version {0}": "버전 {0}",
+        "What’s new": "새로운 기능",
         "Update automatically": "자동 업데이트",
         "New versions install by themselves while your Mac is idle.": "새 버전은 Mac을 사용하지 않을 때 자동으로 설치됩니다.",
         "Update required": "업데이트 필요",
@@ -1744,6 +1764,8 @@ enum Translations {
     ]
 
     private static let ar: [String: String] = [
+        "Version {0}": "الإصدار {0}",
+        "What’s new": "ما الجديد",
         "Update automatically": "التحديث تلقائيًا",
         "New versions install by themselves while your Mac is idle.": "تُثبَّت الإصدارات الجديدة تلقائيًا عندما يكون جهاز Mac خاملًا.",
         "Update required": "التحديث مطلوب",
@@ -1918,6 +1940,8 @@ enum Translations {
     ]
 
     private static let hi: [String: String] = [
+        "Version {0}": "संस्करण {0}",
+        "What’s new": "नया क्या है",
         "Update automatically": "अपने आप अपडेट करें",
         "New versions install by themselves while your Mac is idle.": "Mac खाली होने पर नए संस्करण अपने आप इंस्टॉल हो जाते हैं।",
         "Update required": "अपडेट ज़रूरी है",

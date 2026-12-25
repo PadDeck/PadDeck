@@ -69,7 +69,7 @@ Keyin foydalanuvchidan **Tizim sozlamalari → Maxfiylik va xavfsizlik → Unive
 
 ## Yangilanish
 
-PadDeck yangi versiyani o‘zi tekshiradi va Mac bo‘sh turganda o‘rnatadi. Buni **Sozlamalar → Umumiy** bo‘limida o‘chirsa bo‘ladi.
+PadDeck yangi versiyani o‘zi tekshiradi va Mac bo‘sh turganda o‘rnatadi. Hozir tekshirish uchun sozlamalarning chap pastidagi PadDeck logosini bosing. Buni **Sozlamalar → Umumiy** bo‘limida o‘chirsa bo‘ladi.
 
 Ba’zan versiya **majburiy** bo‘ladi, masalan, jiddiy xato tuzatilganda. U avtomatik yangilash o‘chiq bo‘lsa ham darhol o‘rnatiladi. Koddan yig‘ilgan nusxa esa rasmiy versiyaga almashtirilmaguncha to‘xtab turadi, buning uchun bitta tugmani bosish kifoya.
 
@@ -90,7 +90,7 @@ dist/PadDeck.app/Contents/MacOS/PadDeck --selftest          # ovoz, yorqinlik, p
 dist/PadDeck.app/Contents/MacOS/PadDeck --selftest --e2e    # haqiqiy tizim hodisalari bilan
 ```
 
-O‘zingiz yig‘gan nusxaning imzosi boshqa, shuning uchun u o‘zi yangilanmaydi: `git pull` qilib qayta yig‘ing yoki sozlamalarda **Yangilash**’ni bosib rasmiy versiyaga o‘ting.
+O‘zingiz yig‘gan nusxaning imzosi boshqa, shuning uchun u o‘zi yangilanmaydi: `git pull` qilib qayta yig‘ing yoki sozlamalarning chap pastidagi PadDeck logosini, keyin **Yangilash**’ni bosib rasmiy versiyaga o‘ting.
 
 Trackpad, yorqinlik va Mission Control uchun Apple’ning ochiq bo‘lmagan API’lari ishlatilgan: katta macOS yangilanishidan keyin tuzatish kerak bo‘lishi mumkin.
 

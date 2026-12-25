@@ -97,7 +97,23 @@ enum SelfTest {
         tapLogic()
         triggerKeys()
         settingsLogic()
+        versionPopover(dir)
+    }
 
+    /// Chap pastdagi logo bosilganda yonidan versiya oynasi ochiladi.
+    private static func versionPopover(_ dir: String?) {
+        let w = AppDelegate.makeWindow(); w.orderFrontRegardless(); spin(0.6)
+        func popover() -> NSWindow? { NSApp.windows.first { $0.isVisible && String(describing: type(of: $0)).contains("Popover") } }
+        check(popover() == nil, "versiya oynasi o'zidan-o'zi chiqmaydi")
+        for t in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            NSApp.postEvent(NSEvent.mouseEvent(with: t, location: CGPoint(x: 90, y: 42), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!, atStart: false)
+        }
+        // spin() faqat navbatni yurgizadi, sichqoncha hodisalarini ilovaning o'zi tarqatishi kerak.
+        let until = Date() + 1.2
+        while Date() < until { if let e = NSApp.nextEvent(matching: .any, until: Date() + 0.05, inMode: .default, dequeue: true) { NSApp.sendEvent(e) } }
+        check(popover() != nil, "logo bosilganda versiya oynasi ochiladi")
+        if let p = popover() { check(p.frame.minX > w.frame.minX + 150, "u yon tomonda turadi"); capture(p, dir, "versiya-oyna") }
+        w.orderOut(nil)
     }
 
     /// `--selftest <papka> --shots [panel|sozlama]`: faqat rasmlar; ikki qismi bir vaqtda yurishi mumkin.
@@ -125,9 +141,10 @@ enum SelfTest {
             w.orderFrontRegardless(); spin(0.5); capture(w, dir, "donat-" + n); w.orderOut(nil)
         }
         let r = Updater.Release(version: "1.2.0", zip: URL(string: "https://github.com/x")!, page: URL(string: "https://github.com/x")!)
-        for (n, st) in [("bor", .available(r)), ("jarayon", .working(r)), ("xato", .failed(Updater.text(.signature), r)), ("yangi", .upToDate)] as [(String, Updater.State)] {
-            let w = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 210, height: 90), styleMask: .borderless, backing: .buffered, defer: false)
-            w.isReleasedWhenClosed = false; w.contentView = NSHostingView(rootView: UpdateBadge(u: UpdateBadge.preview(st)))
+        for (n, st) in [("bor", .available(r)), ("jarayon", .working(r)), ("xato", .failed(Updater.text(.signature), r)), ("yangi", .upToDate), ("boshi", .idle)] as [(String, Updater.State)] {
+            let w = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 480, height: 330), styleMask: .borderless, backing: .buffered, defer: false)
+            let u = UpdateBadge.preview(st)
+            w.isReleasedWhenClosed = false; w.contentView = NSHostingView(rootView: HStack(alignment: .bottom) { UpdateBadge(u: u).frame(width: 200); VersionInfo(u: u).background(.background) }.background(Color(white: 0.2)))
             w.orderFrontRegardless(); spin(0.3); capture(w, dir, "yangilash-" + n); w.orderOut(nil)
         }
         for l in langs { for (n, st) in [("", .available(r)), ("-xato", .failed(Updater.text(.location), r)), ("-jarayon", .working(r))] as [(String, Updater.State)] where n.isEmpty || l == .uz {
@@ -199,6 +216,7 @@ enum SelfTest {
     }
 
     /// `--selftest --update-flow <holat>`: VERSION=1.2.1 bilan yig'ilgan nusxada haqiqiy 1.2.2 relizigacha yangilanish.
+    /// `--update-flow haqiqiy 1.2.4` — GitHub'dagi update.json bilan, shu versiyagacha.
     /// Qayta ishga tushirish o'rniga qayd etiladi. Nusxaning o'zi almashadi, shuning uchun vaqtinchalik papkada yurgiziladi.
     private static func updateFlow(_ mode: String) {
         setvbuf(stdout, nil, _IONBF, 0)
@@ -206,7 +224,8 @@ enum SelfTest {
         let must = mode.hasPrefix("majburiy"), app = Bundle.main.bundleURL
         var restarts: [Bool] = [], idle = 0.0
         u.restart = { _, bg in restarts.append(bg) }; u.idle = { idle }
-        u.fetch = { Updater.manifest(Data(#"{"version":"1.2.2"\#(must ? #","minimum":"1.2.2""# : "")}"#.utf8)) }
+        let target = mode == "haqiqiy" ? CommandLine.arguments.last! : "1.2.2"
+        if mode != "haqiqiy" { u.fetch = { Updater.manifest(Data(#"{"version":"1.2.2"\#(must ? #","minimum":"1.2.2""# : "")}"#.utf8)) } }
         func version() -> String { NSDictionary(contentsOf: app.appending(path: "Contents/Info.plist"))?["CFBundleShortVersionString"] as? String ?? "?" }
         func wait(_ s: Double, _ ok: () -> Bool) -> Bool { let t = Date(); while !ok(), Date().timeIntervalSince(t) < s { spin(0.1) }; return ok() }
         check(Updater.current == "1.2.1" && app.path.contains("/scratchpad/"), "sinov nusxasi")
@@ -216,7 +235,7 @@ enum SelfTest {
         u.check(quiet: true)
         check(wait(20) { u.state != .checking && u.state != .idle }, "reliz topildi")
         switch mode {
-        case "jim":
+        case "jim", "haqiqiy":
             spin(1); check(u.available != nil && restarts.isEmpty, "Mac band paytda kutadi")
             idle = 61; u.tick(); check(wait(60) { !restarts.isEmpty }, "bo'sh paytda o'zi yangilandi"); check(restarts == [true], "fokusni olmaydi")
         case "panel":
@@ -237,7 +256,7 @@ enum SelfTest {
             check(wait(20) { !u.blocked } && c.tap.isRunning, "talab olib tashlansa yana ishlaydi"); c.shutdown()
         default: check(false, "noma'lum holat")
         }
-        if !mode.hasPrefix("majburiy-") { check(version() == "1.2.2" && Updater.isOfficial(app), "yangi versiya joyida: \(version())") }
+        if !mode.hasPrefix("majburiy-") { check(version() == target && Updater.isOfficial(app), "yangi versiya joyida: \(version())") }
     }
 
     /// Har bir tugma varianti o'zida ochiladi, boshqalarida ochilmaydi.

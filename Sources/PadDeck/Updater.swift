@@ -52,6 +52,8 @@ final class Updater: ObservableObject {
         }
     }
 
+    /// Kutayotgan yoki o'rnatilayotgan yangi versiya.
+    var pending: Release? { switch state { case .available(let r), .working(let r), .failed(_, let r?): r; default: nil } }
     var available: Release? { if case .available(let r) = state { return r }; return nil }
 
     func check(quiet: Bool) {
@@ -212,38 +214,77 @@ final class Updater: ObservableObject {
     }
 }
 
-/// Chap ustunning pastidagi versiya va yangilanish.
+/// Chap ustunning pastidagi logo va versiya. Bosilsa, yonidan versiya oynasi ochiladi.
 struct UpdateBadge: View {
     @ObservedObject var u: Updater
+    /// `@State` makrosi Xcode'siz yig'ilmaydi.
+    private final class Mark: ObservableObject { @Published var open = false; @Published var hover = false }
+    @StateObject private var mark = Mark()
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            switch u.state {
-            case .available(let r):
-                Text(T("Yangi versiya: {0}", "Новая версия: {0}", "New version: {0}", r.version)).font(.callout.weight(.semibold))
-                action(T("Yangilash", "Обновить", "Update"), "arrow.down.circle.fill") { u.install(r) }
-                if !u.official { Text(Self.sourceNote).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
-            case .working:
-                HStack(spacing: 8) { ProgressView().controlSize(.small); Text(T("Yangilanmoqda…", "Обновление…", "Updating…")).font(.callout) }
-            case .failed(let why, let r):
-                Text(why).font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
-                if let r { link(T("GitHub’dan yuklash", "Скачать с GitHub", "Get it from GitHub")) { NSWorkspace.shared.open(r.page) } }
-                else { link(T("Qayta tekshirish", "Проверить снова", "Try again")) { u.check(quiet: false) } }
-            case .checking:
-                HStack(spacing: 8) { ProgressView().controlSize(.small); Text(T("Tekshirilmoqda…", "Проверка…", "Checking…")).font(.caption) }
-            case .idle, .upToDate:
-                HStack(spacing: 9) {
-                    Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 54, height: 54)
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        Button { mark.open.toggle() } label: {
+            HStack(spacing: 9) {
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 54, height: 54)
+                VStack(alignment: .leading, spacing: 2) {
                     Text("PadDeck \(Updater.current)").font(.callout.weight(.medium))
-                }.padding(.leading, -6)
-                if u.state == .upToDate { Label(T("Eng yangi versiya", "Последняя версия", "Up to date"), systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(.green) }
-                link(T("Yangilanishni tekshirish", "Проверить обновления", "Check for updates")) { u.check(quiet: false) }
+                    if let r = u.pending { Text(T("Yangi versiya: {0}", "Новая версия: {0}", "New version: {0}", r.version)).font(.caption).foregroundStyle(.blue) }
+                }
+                Spacer(minLength: 0)
             }
+            .padding(.horizontal, 6).padding(.vertical, 4)
+            .background(shape.fill(.quaternary.opacity(mark.hover || mark.open ? 0.7 : 0))).contentShape(shape)
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.vertical, 12)
+        .buttonStyle(.plain).onHover { mark.hover = $0 }
+        .popover(isPresented: $mark.open, arrowEdge: .trailing) { VersionInfo(u: u) }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8).padding(.vertical, 8)
     }
     static var sourceNote: String {
         T("Bu nusxa koddan yig‘ilgan. O‘rniga rasmiy versiya o‘rnatiladi, keyin Universal kirish ruxsatini qayta yoqasiz.", "Эта копия собрана из исходников. Её заменит официальная версия, после чего нужно снова включить «Универсальный доступ».", "This copy was built from source. The official version replaces it, then Accessibility has to be turned on again.")
     }
+    /// Faqat rasm sinovi uchun.
+    static func preview(_ s: Updater.State) -> Updater { let u = Updater(); u.set(s); return u }
+}
+/// Versiya haqida ma'lumot va yangilanishni tekshirish.
+struct VersionInfo: View {
+    @ObservedObject var u: Updater
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 72, height: 72)
+            VStack(spacing: 3) {
+                Text("PadDeck").font(.title2.bold())
+                Text(T("Versiya {0}", "Версия {0}", "Version {0}", Updater.current)).foregroundStyle(.secondary)
+            }
+            status.frame(maxWidth: .infinity)
+            link(T("Nima yangiliklar bor", "Что нового", "What’s new")) { NSWorkspace.shared.open(u.pending?.page ?? URL(string: "https://github.com/\(Updater.repo)/releases")!) }
+        }
+        .multilineTextAlignment(.center).padding(20).frame(width: 270)
+        .environment(\.layoutDirection, Lang.current.rightToLeft ? .rightToLeft : .leftToRight)
+    }
+    @ViewBuilder private var status: some View {
+        switch u.state {
+        case .available(let r):
+            VStack(spacing: 8) {
+                Text(T("Yangi versiya: {0}", "Новая версия: {0}", "New version: {0}", r.version)).font(.callout.weight(.semibold))
+                action(T("Yangilash", "Обновить", "Update"), "arrow.down.circle.fill") { u.install(r) }
+                if !u.official { Text(UpdateBadge.sourceNote).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+            }
+        case .working: busy(T("Yangilanmoqda…", "Обновление…", "Updating…"))
+        case .checking: busy(T("Tekshirilmoqda…", "Проверка…", "Checking…"))
+        case .failed(let why, let r):
+            VStack(spacing: 8) {
+                Text(why).font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                if let r { link(T("GitHub’dan yuklash", "Скачать с GitHub", "Get it from GitHub")) { NSWorkspace.shared.open(r.page) } }
+                else { check(T("Qayta tekshirish", "Проверить снова", "Try again")) }
+            }
+        case .idle, .upToDate:
+            VStack(spacing: 8) {
+                if u.state == .upToDate { Label(T("Eng yangi versiya", "Последняя версия", "Up to date"), systemImage: "checkmark.circle.fill").font(.callout).foregroundStyle(.green) }
+                check(T("Yangilanishni tekshirish", "Проверить обновления", "Check for updates"))
+            }
+        }
+    }
+    private func busy(_ t: String) -> some View { HStack(spacing: 8) { ProgressView().controlSize(.small); Text(t).font(.callout) }.frame(height: 32) }
+    private func check(_ t: String) -> some View { action(t, "arrow.clockwise") { u.check(quiet: false) } }
     private func action(_ t: String, _ icon: String, _ f: @escaping () -> Void) -> some View {
         // Tizim uslubi faol bo'lmagan oynada tugmani o'chirilgandek ko'rsatadi, shuning uchun rang o'zimizniki.
         Button(action: f) {
@@ -254,8 +295,6 @@ struct UpdateBadge: View {
     private func link(_ t: String, _ f: @escaping () -> Void) -> some View {
         Button(t, action: f).buttonStyle(.plain).font(.caption).foregroundStyle(.tint)
     }
-    /// Faqat rasm sinovi uchun.
-    static func preview(_ s: Updater.State) -> Updater { let u = Updater(); u.set(s); return u }
 }
 extension Updater { fileprivate func set(_ s: State) { state = s } }
 

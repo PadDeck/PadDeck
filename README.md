@@ -69,7 +69,7 @@ Then ask the user to turn **PadDeck** on in **System Settings → Privacy & Secu
 
 ## Updates
 
-PadDeck checks for a new version by itself and installs it while your Mac is idle. You can turn this off in **Settings → General**.
+PadDeck checks for a new version by itself and installs it while your Mac is idle. To check now, click the PadDeck logo at the bottom left of the settings. You can turn this off in **Settings → General**.
 
 Occasionally a version is **required**, for example to fix a serious bug. It installs right away, even with automatic updates off. A copy built from source stops until you replace it with the official version, which takes one click.
 
@@ -90,7 +90,7 @@ dist/PadDeck.app/Contents/MacOS/PadDeck --selftest          # volume, brightness
 dist/PadDeck.app/Contents/MacOS/PadDeck --selftest --e2e    # with real system events; keep your hands off the trackpad
 ```
 
-A copy you build yourself has a different signature, so it doesn’t update by itself: run `git pull` and build again, or click **Update** in the settings to switch to the official version.
+A copy you build yourself has a different signature, so it doesn’t update by itself: run `git pull` and build again, or click PadDeck’s logo at the bottom left of the settings, then **Update**, to switch to the official version.
 
 PadDeck uses private Apple APIs for the trackpad, brightness and Mission Control, so a major macOS update may require a fix.
 
