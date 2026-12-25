@@ -7,6 +7,9 @@
 // App -> service, one per line:  on <key code> | off | watch <0|1> | press <name> | bright <0..1000>
 // Service -> app:                pad <count> <aspect*1000> | kbd <count> | open | close | t <device> [<id> <x> <y>]...
 #define _GNU_SOURCE
+#include <features.h>
+#undef __GLIBC_USE_C2X_STRTOL // keeps the program usable on Ubuntu 22.04 when it is built on a newer one
+#define __GLIBC_USE_C2X_STRTOL 0
 #include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
