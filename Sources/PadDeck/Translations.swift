@@ -4,6 +4,8 @@ enum Translations {
     static let table: [Lang: [String: String]] = [.tr: tr, .kk: kk, .es: es, .de: de, .fr: fr, .pt: pt, .it: it, .zh: zh, .ja: ja, .ko: ko, .ar: ar, .hi: hi]
 
     private static let tr: [String: String] = [
+        "Choose here which key to hold to open the panel": "Paneli açmak için hangi tuşu basılı tutacağınızı buradan seçin",
+        "Got it": "Anladım",
         "Version {0}": "Sürüm {0}",
         "What’s new": "Yenilikler",
         "Update automatically": "Otomatik güncelle",
@@ -69,7 +71,6 @@ enum Translations {
         "Design": "Tasarım",
         "Zones": "Bölgeler",
         "Support": "Destek",
-        "While {0} is held, {1}-click won’t work because the trackpad becomes a panel. If you need it, choose a key on the right.": "{0} basılı tutulurken izleme dörtgeni bir panele dönüştüğü için {1}-tıklama çalışmaz. İhtiyacınız varsa sağdaki bir tuşu seçin.",
         "Hold {0} and the trackpad becomes a control panel. Let go and it’s a normal trackpad again.": "{0} tuşunu basılı tuttuğunuzda izleme dörtgeni bir denetim paneline dönüşür. Bıraktığınızda yeniden normal izleme dörtgeni olur.",
         "One permission needed": "Bir izin gerekli",
         "PadDeck needs Accessibility access to notice the key press and hold the pointer still. Turn PadDeck on in the list and it starts by itself.": "Tuş basışını algılamak ve imleci sabit tutmak için PadDeck’in Erişilebilirlik iznine ihtiyacı var. Listeden PadDeck’i açın; kendiliğinden çalışır.",
@@ -180,6 +181,8 @@ enum Translations {
     ]
 
     private static let kk: [String: String] = [
+        "Choose here which key to hold to open the panel": "Панель қай пернені басып тұрғанда ашылатынын осы жерден таңдаңыз",
+        "Got it": "Түсінікті",
         "Version {0}": "{0} нұсқасы",
         "What’s new": "Не жаңалық бар",
         "Update automatically": "Автоматты түрде жаңарту",
@@ -245,7 +248,6 @@ enum Translations {
         "Design": "Дизайн",
         "Zones": "Аймақтар",
         "Support": "Қолдау",
-        "While {0} is held, {1}-click won’t work because the trackpad becomes a panel. If you need it, choose a key on the right.": "{0} басылып тұрғанда, трекпад басқару панеліне айналатындықтан {1} + шерту жұмыс істемейді. Ол қажет болса, оң жақтағы пернені таңдаңыз.",
         "Hold {0} and the trackpad becomes a control panel. Let go and it’s a normal trackpad again.": "{0} пернесін басып тұрыңыз — трекпад басқару панеліне айналады. Жібергенде қайтадан қарапайым трекпад болады.",
         "One permission needed": "Бір рұқсат қажет",
         "PadDeck needs Accessibility access to notice the key press and hold the pointer still. Turn PadDeck on in the list and it starts by itself.": "Перненің басылғанын байқау және курсорды орнында ұстау үшін PadDeck-ке «Әмбебап қолжетімділік» рұқсаты қажет. Тізімнен PadDeck-ті қосыңыз, ол өзі іске қосылады.",
@@ -356,6 +358,8 @@ enum Translations {
     ]
 
     private static let es: [String: String] = [
+        "Choose here which key to hold to open the panel": "Elige aquí qué tecla mantener pulsada para abrir el panel",
+        "Got it": "Entendido",
         "Version {0}": "Versión {0}",
         "What’s new": "Novedades",
         "Update automatically": "Actualizar automáticamente",
@@ -421,7 +425,6 @@ enum Translations {
         "Design": "Diseño",
         "Zones": "Zonas",
         "Support": "Apoyar",
-        "While {0} is held, {1}-click won’t work because the trackpad becomes a panel. If you need it, choose a key on the right.": "Mientras mantienes pulsado {0}, {1} + clic no funciona porque el trackpad se convierte en un panel. Si lo necesitas, elige una tecla derecha.",
         "Hold {0} and the trackpad becomes a control panel. Let go and it’s a normal trackpad again.": "Mantén pulsado {0} y el trackpad se convierte en un panel de control. Suéltalo y vuelve a ser un trackpad normal.",
         "One permission needed": "Se necesita un permiso",
         "PadDeck needs Accessibility access to notice the key press and hold the pointer still. Turn PadDeck on in the list and it starts by itself.": "PadDeck necesita acceso a Accesibilidad para detectar la tecla y mantener quieto el puntero. Activa PadDeck en la lista y arrancará solo.",
@@ -532,6 +535,8 @@ enum Translations {
     ]
 
     private static let de: [String: String] = [
+        "Choose here which key to hold to open the panel": "Wähle hier, welche Taste du zum Öffnen des Panels gedrückt hältst",
+        "Got it": "Verstanden",
         "Version {0}": "Version {0}",
         "What’s new": "Neuheiten",
         "Update automatically": "Automatisch aktualisieren",
@@ -597,7 +602,6 @@ enum Translations {
         "Design": "Design",
         "Zones": "Zonen",
         "Support": "Unterstützen",
-        "While {0} is held, {1}-click won’t work because the trackpad becomes a panel. If you need it, choose a key on the right.": "Während {0} gedrückt ist, funktioniert {1}-Klick nicht, da das Trackpad zu einem Bedienfeld wird. Falls Sie dies benötigen, wählen Sie eine Taste rechts.",
         "Hold {0} and the trackpad becomes a control panel. Let go and it’s a normal trackpad again.": "Halten Sie {0} gedrückt, wird das Trackpad zu einem Bedienfeld. Lassen Sie los, ist es wieder ein normales Trackpad.",
         "One permission needed": "Eine Berechtigung erforderlich",
         "PadDeck needs Accessibility access to notice the key press and hold the pointer still. Turn PadDeck on in the list and it starts by itself.": "PadDeck benötigt Zugriff auf die Bedienungshilfen, um den Tastendruck zu erkennen und den Zeiger ruhig zu halten. Aktivieren Sie PadDeck in der Liste, und es startet automatisch.",
@@ -708,6 +712,8 @@ enum Translations {
     ]
 
     private static let fr: [String: String] = [
+        "Choose here which key to hold to open the panel": "Choisissez ici la touche à maintenir pour ouvrir le panneau",
+        "Got it": "Compris",
         "Version {0}": "Version {0}",
         "What’s new": "Nouveautés",
         "Update automatically": "Mettre à jour automatiquement",
@@ -773,7 +779,6 @@ enum Translations {
         "Design": "Design",
         "Zones": "Zones",
         "Support": "Soutenir",
-        "While {0} is held, {1}-click won’t work because the trackpad becomes a panel. If you need it, choose a key on the right.": "Tant que {0} est maintenue, {1}-clic ne fonctionne pas car le trackpad devient un panneau. Si vous en avez besoin, choisissez une touche à droite.",
         "Hold {0} and the trackpad becomes a control panel. Let go and it’s a normal trackpad again.": "Maintenez {0} pour transformer le trackpad en panneau de commande. Relâchez pour retrouver un trackpad normal.",
         "One permission needed": "Une autorisation requise",
         "PadDeck needs Accessibility access to notice the key press and hold the pointer still. Turn PadDeck on in the list and it starts by itself.": "PadDeck a besoin de l’accès Accessibilité pour détecter la touche et figer le pointeur. Activez PadDeck dans la liste : l’app démarrera automatiquement.",
@@ -884,6 +889,8 @@ enum Translations {
     ]
 
     private static let pt: [String: String] = [
+        "Choose here which key to hold to open the panel": "Escolha aqui qual tecla segurar para abrir o painel",
+        "Got it": "Entendi",
         "Version {0}": "Versão {0}",
         "What’s new": "Novidades",
         "Update automatically": "Atualizar automaticamente",
@@ -949,7 +956,6 @@ enum Translations {
         "Design": "Design",
         "Zones": "Zonas",
         "Support": "Apoiar",
-        "While {0} is held, {1}-click won’t work because the trackpad becomes a panel. If you need it, choose a key on the right.": "Enquanto {0} estiver pressionada, {1} + clique não funciona porque o trackpad vira um painel. Se precisar, escolha uma tecla à direita.",
         "Hold {0} and the trackpad becomes a control panel. Let go and it’s a normal trackpad again.": "Segure {0} e o trackpad vira um painel de controle. Solte e ele volta a ser um trackpad normal.",
         "One permission needed": "Uma permissão necessária",
         "PadDeck needs Accessibility access to notice the key press and hold the pointer still. Turn PadDeck on in the list and it starts by itself.": "O PadDeck precisa de acesso à Acessibilidade para detectar a tecla e manter o cursor parado. Ative o PadDeck na lista e ele inicia sozinho.",
@@ -1060,6 +1066,8 @@ enum Translations {
     ]
 
     private static let it: [String: String] = [
+        "Choose here which key to hold to open the panel": "Scegli qui quale tasto tenere premuto per aprire il pannello",
+        "Got it": "Ho capito",
         "Version {0}": "Versione {0}",
         "What’s new": "Novità",
         "Update automatically": "Aggiorna automaticamente",
@@ -1125,7 +1133,6 @@ enum Translations {
         "Design": "Design",
         "Zones": "Zone",
         "Support": "Supporta",
-        "While {0} is held, {1}-click won’t work because the trackpad becomes a panel. If you need it, choose a key on the right.": "Mentre tieni premuto {0}, {1}-clic non funziona perché il trackpad diventa un pannello. Se ti serve, scegli un tasto a destra.",
         "Hold {0} and the trackpad becomes a control panel. Let go and it’s a normal trackpad again.": "Tieni premuto {0} e il trackpad diventa un pannello di controllo. Rilascia e torna a essere un normale trackpad.",
         "One permission needed": "Serve un’autorizzazione",
         "PadDeck needs Accessibility access to notice the key press and hold the pointer still. Turn PadDeck on in the list and it starts by itself.": "PadDeck ha bisogno dell’accesso ad Accessibilità per rilevare la pressione del tasto e tenere fermo il puntatore. Attiva PadDeck nell’elenco e si avvierà da solo.",
@@ -1236,6 +1243,8 @@ enum Translations {
     ]
 
     private static let zh: [String: String] = [
+        "Choose here which key to hold to open the panel": "在这里选择按住哪个键来打开面板",
+        "Got it": "知道了",
         "Version {0}": "版本 {0}",
         "What’s new": "新功能",
         "Update automatically": "自动更新",
@@ -1301,7 +1310,6 @@ enum Translations {
         "Design": "外观",
         "Zones": "区域",
         "Support": "支持",
-        "While {0} is held, {1}-click won’t work because the trackpad becomes a panel. If you need it, choose a key on the right.": "按住 {0} 期间，由于触控板会变为控制面板，{1}+点按将无法使用。如需保留该操作，请选择右侧按键。",
         "Hold {0} and the trackpad becomes a control panel. Let go and it’s a normal trackpad again.": "按住 {0} 即可将触控板变为控制面板。松开后即恢复为普通触控板。",
         "One permission needed": "需要一项权限",
         "PadDeck needs Accessibility access to notice the key press and hold the pointer still. Turn PadDeck on in the list and it starts by itself.": "PadDeck 需要“辅助功能”权限来检测按键并将指针保持静止。请在列表中开启 PadDeck，应用将自动启动。",
@@ -1412,6 +1420,8 @@ enum Translations {
     ]
 
     private static let ja: [String: String] = [
+        "Choose here which key to hold to open the panel": "長押しでパネルを開くキーはここで選べます",
+        "Got it": "OK",
         "Version {0}": "バージョン {0}",
         "What’s new": "新機能",
         "Update automatically": "自動でアップデート",
@@ -1477,7 +1487,6 @@ enum Translations {
         "Design": "デザイン",
         "Zones": "ゾーン",
         "Support": "支援",
-        "While {0} is held, {1}-click won’t work because the trackpad becomes a panel. If you need it, choose a key on the right.": "{0} を押している間はトラックパッドがパネルになるため、{1}＋クリックは機能しません。必要な場合は右側のキーを選択してください。",
         "Hold {0} and the trackpad becomes a control panel. Let go and it’s a normal trackpad again.": "{0} を押し続けると、トラックパッドが操作パネルになります。離すと通常のトラックパッドに戻ります。",
         "One permission needed": "権限が 1 つ必要です",
         "PadDeck needs Accessibility access to notice the key press and hold the pointer still. Turn PadDeck on in the list and it starts by itself.": "キー入力の検出とポインタの固定のため、PadDeck にアクセシビリティの許可が必要です。リストで PadDeck をオンにすると自動的に開始されます。",
@@ -1588,6 +1597,8 @@ enum Translations {
     ]
 
     private static let ko: [String: String] = [
+        "Choose here which key to hold to open the panel": "패널을 열 때 길게 누를 키를 여기에서 선택하세요",
+        "Got it": "확인",
         "Version {0}": "버전 {0}",
         "What’s new": "새로운 기능",
         "Update automatically": "자동 업데이트",
@@ -1653,7 +1664,6 @@ enum Translations {
         "Design": "디자인",
         "Zones": "영역",
         "Support": "후원",
-        "While {0} is held, {1}-click won’t work because the trackpad becomes a panel. If you need it, choose a key on the right.": "{0} 키를 누르고 있는 동안 트랙패드가 패널이 되므로 {1}+클릭이 작동하지 않습니다. 필요하면 오른쪽 키를 선택하세요.",
         "Hold {0} and the trackpad becomes a control panel. Let go and it’s a normal trackpad again.": "{0} 키를 누르면 트랙패드가 제어 패널이 됩니다. 떼면 다시 일반 트랙패드로 돌아옵니다.",
         "One permission needed": "권한이 하나 필요합니다",
         "PadDeck needs Accessibility access to notice the key press and hold the pointer still. Turn PadDeck on in the list and it starts by itself.": "PadDeck이 키 입력을 감지하고 포인터를 고정하려면 손쉬운 사용 권한이 필요합니다. 목록에서 PadDeck을 켜면 자동으로 시작됩니다.",
@@ -1764,6 +1774,8 @@ enum Translations {
     ]
 
     private static let ar: [String: String] = [
+        "Choose here which key to hold to open the panel": "اختر من هنا المفتاح الذي تضغط عليه مطولًا لفتح اللوحة",
+        "Got it": "حسنًا",
         "Version {0}": "الإصدار {0}",
         "What’s new": "ما الجديد",
         "Update automatically": "التحديث تلقائيًا",
@@ -1829,7 +1841,6 @@ enum Translations {
         "Design": "التصميم",
         "Zones": "المناطق",
         "Support": "دعم",
-        "While {0} is held, {1}-click won’t work because the trackpad becomes a panel. If you need it, choose a key on the right.": "أثناء الضغط باستمرار على {0}، لن يعمل النقر مع {1} لأن لوحة التعقب تتحول إلى لوحة تحكم. إذا كنت بحاجة إليه، فاختر مفتاحًا على اليمين.",
         "Hold {0} and the trackpad becomes a control panel. Let go and it’s a normal trackpad again.": "اضغط باستمرار على {0} لتتحول لوحة التعقب إلى لوحة تحكم. ارفع يدك لتعود لوحة تعقب عادية.",
         "One permission needed": "يلزم إذن واحد",
         "PadDeck needs Accessibility access to notice the key press and hold the pointer still. Turn PadDeck on in the list and it starts by itself.": "يحتاج PadDeck إلى إذن تسهيلات الاستخدام لرصد الضغط على المفتاح وتثبيت المؤشر. فعّل PadDeck في القائمة وسيبدأ تلقائيًا.",
@@ -1940,6 +1951,8 @@ enum Translations {
     ]
 
     private static let hi: [String: String] = [
+        "Choose here which key to hold to open the panel": "पैनल खोलने के लिए कौन-सी कुंजी दबाए रखनी है, यहाँ चुनें",
+        "Got it": "समझ गया",
         "Version {0}": "संस्करण {0}",
         "What’s new": "नया क्या है",
         "Update automatically": "अपने आप अपडेट करें",
@@ -2005,7 +2018,6 @@ enum Translations {
         "Design": "डिज़ाइन",
         "Zones": "क्षेत्र",
         "Support": "समर्थन",
-        "While {0} is held, {1}-click won’t work because the trackpad becomes a panel. If you need it, choose a key on the right.": "जब तक {0} दबाकर रखा जाता है, {1}-क्लिक काम नहीं करेगा क्योंकि ट्रैकपैड एक पैनल बन जाता है। यदि आपको इसकी आवश्यकता है, तो दाईं ओर की कुंजी चुनें।",
         "Hold {0} and the trackpad becomes a control panel. Let go and it’s a normal trackpad again.": "{0} दबाकर रखें और ट्रैकपैड एक नियंत्रण पैनल बन जाएगा। छोड़ते ही यह फिर से सामान्य ट्रैकपैड बन जाएगा।",
         "One permission needed": "एक अनुमति आवश्यक है",
         "PadDeck needs Accessibility access to notice the key press and hold the pointer still. Turn PadDeck on in the list and it starts by itself.": "कुंजी दबाने का पता लगाने और पॉइंटर को स्थिर रखने के लिए PadDeck को सुगम्यता ऐक्सेस चाहिए। सूची में PadDeck को चालू करें और यह अपने आप शुरू हो जाएगा।",
